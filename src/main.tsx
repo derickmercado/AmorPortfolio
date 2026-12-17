@@ -12,12 +12,14 @@ import ProjectPage from './pages/ProjectPage';
 import About from './pages/About';
 import Contact from './pages/Contact';
 import NotFound from './pages/NotFound';
+import ProjectsIndex from './pages/ProjectsIndex';
 
 const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
       { path: '/', element: <Home /> },
+      { path: '/projects', element: <ProjectsIndex /> },
       { path: '/projects/:slug', element: <ProjectPage /> },
       { path: '/about', element: <About /> },
       { path: '/contact', element: <Contact /> },

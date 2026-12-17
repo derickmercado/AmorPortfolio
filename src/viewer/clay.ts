@@ -9,6 +9,7 @@ export const CLAY: Record<string, Look> = {
   base: { color: '#e4e1dc' },
   roof: { color: '#dcd8d1' },
   dark: { color: '#bdb9b2' },
+  timber: { color: '#cfc2b0', roughness: 0.8 },
   glass: { color: '#b7c0c5', roughness: 0.1, metalness: 0.1, opacity: 0.55 },
   rail: { color: '#c9d3d8', roughness: 0.05, metalness: 0.1, opacity: 0.3 },
   paving: { color: '#dedad2', roughness: 0.95 },

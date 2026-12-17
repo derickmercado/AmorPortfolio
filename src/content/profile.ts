@@ -41,16 +41,16 @@ export const profile = {
 /** Page 3, "Experience & Achievement", in PDF order. */
 export const experience = [
   { years: '2025', role: 'Architectural Intern', org: 'Quezon City Tourism Office' },
-  { years: '2025', role: 'Events Committee', org: 'National University- Architectural Student Council' },
+  { years: '2025', role: 'Events Committee', org: 'National University – Architectural Student Council' },
   { years: '2025', role: 'Press & Research', org: 'National University Debate Society' },
-  { years: '2024', role: 'Logistic Committee', org: 'National University- Architectural Student Council' },
+  { years: '2024', role: 'Logistics Committee', org: 'National University – Architectural Student Council' },
   {
     years: '2024',
     role: 'Committee for Talents',
-    org: 'National University- United Architects of the Philippines Student Auxiliary',
+    org: 'National University – United Architects of the Philippines Student Auxiliary',
   },
   /** Printed as "2023-2021" (R5). */
-  { years: '2021-2023', role: 'Events Committee', org: 'National University- Architectural Student Council', review: 'R5' },
+  { years: '2021-2023', role: 'Events Committee', org: 'National University – Architectural Student Council', review: 'R5' },
 ];
 
 /** Page 3, below the timeline. */

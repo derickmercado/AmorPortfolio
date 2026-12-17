@@ -9,12 +9,13 @@ export const SUN: Vec3 = [30, 24, 18];
 export const SKY_COLOR = '#dbe6ee';
 
 /** Daylight sky, image-based fill light and a sky/ground hemisphere. No network assets. */
-export function Atmosphere({ quality, fog = [60, 190] }: { quality: Quality; fog?: [number, number] }) {
+export function Atmosphere({ quality, fog = [60, 190], skyDistance = 4500 }: { quality: Quality; fog?: [number, number]; skyDistance?: number }) {
   const sky = useMemo(() => new Color(SKY_COLOR), []);
   return (
     <>
       <fog attach="fog" args={[sky, fog[0], fog[1]]} />
-      <Sky sunPosition={SUN} turbidity={3.2} rayleigh={0.7} mieCoefficient={0.004} mieDirectionalG={0.8} distance={4500} />
+      <color attach="background" args={[SKY_COLOR]} />
+      <Sky sunPosition={SUN} turbidity={3.2} rayleigh={0.7} mieCoefficient={0.004} mieDirectionalG={0.8} distance={skyDistance} />
       <Environment resolution={quality === 'high' ? 256 : 64} frames={1} environmentIntensity={0.55}>
         <Lightformer intensity={1.6} color="#ffffff" position={[0, 20, 0]} rotation-x={Math.PI / 2} scale={[40, 40, 1]} />
         <Lightformer intensity={0.9} color="#dce9f5" position={[-25, 6, 10]} rotation-y={Math.PI / 2} scale={[40, 12, 1]} />
@@ -112,5 +113,23 @@ export function SunLight({ centre, extent, quality }: { centre: Vec3; extent: nu
       shadow-camera-far={extent * 5}
     />
     </>
+  );
+}
+
+/** Tree growing up through roof openings: tall bare trunk, crown above the opening (renders p.10, p.15). */
+export function TallTree({ position, trunk = 8, crown = 1.9, variant = 0 }: { position: Vec3; trunk?: number; crown?: number; variant?: number }) {
+  const { leaves, bark } = plantMaterials();
+  const parts: Array<[number, number, number, number]> = [[0, 0.2, 0, 1], [0.7, -0.3, 0.3, 0.7], [-0.6, -0.15, -0.35, 0.72], [0.1, 0.65, -0.1, 0.62]];
+  return (
+    <group position={position}>
+      <mesh position={[0, trunk / 2, 0]} material={bark} castShadow>
+        <cylinderGeometry args={[0.12, 0.2, trunk, 7]} />
+      </mesh>
+      {parts.map(([dx, dy, dz, k], i) => (
+        <mesh key={i} position={[dx * crown, trunk + dy * crown, dz * crown]} material={leaves[(variant + i) % 2]} castShadow receiveShadow>
+          <icosahedronGeometry args={[crown * k, 1]} />
+        </mesh>
+      ))}
+    </group>
   );
 }

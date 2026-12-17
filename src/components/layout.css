@@ -59,3 +59,16 @@
   padding-top: 2.5rem; padding-bottom: 2.5rem; font-size: 0.875rem; color: var(--ink-soft);
 }
 .site-footer__inner .heading-md { color: var(--ink); }
+
+/* Home: a soft dark band behind the transparent header keeps the nav and Menu button at 4.5:1 or better
+   over any slide or 3D view. */
+.site-header--home::before {
+  content: ''; position: absolute; inset: 0 0 -2.5rem 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(18, 18, 16, 0.66) 0%, rgba(18, 18, 16, 0.6) 62%, rgba(18, 18, 16, 0) 100%);
+}
+.site-header--home .site-nav a, .site-header--home .site-nav__label, .site-header--home .site-header__name,
+.site-header--home .site-header__toggle { text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35); }
+@media (max-width: 860px) {
+  .site-header--home .site-nav { text-shadow: none; }
+  .site-header--home .site-nav a, .site-header--home .site-nav__label { text-shadow: none; }
+}

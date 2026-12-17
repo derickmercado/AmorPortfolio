@@ -72,3 +72,6 @@
 }
 .home__name, .home__role, .home__project { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
 .home :focus-visible { outline: 2px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.55); }
+
+/* Once the 3D scene has faded in, the fallback renders are hidden so none can show through. */
+.home--3d .home__slide { opacity: 0; visibility: hidden; transition: opacity 0.4s 1.2s, visibility 0s 1.6s; }

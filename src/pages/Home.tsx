@@ -103,7 +103,7 @@ export function Home() {
                 {!realModels.includes(project.slug) && <span className="home__chip">Simplified massing model</span>}
                 <span className="home__render">
                   <Picture image={project.hero} sizes="5rem" className="home__thumb" decorative />
-                  Her render
+                  Original render
                 </span>
               </p>
             )}

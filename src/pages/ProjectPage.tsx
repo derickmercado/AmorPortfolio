@@ -121,6 +121,16 @@ export default function ProjectPage() {
                 {section.body && section.body.length > 0 && (
                   <div className="prose project-section__body">{section.body.map((p, k) => <p key={k}>{p}</p>)}</div>
                 )}
+                {section.steps && (
+                  <ol className="project-steps">
+                    {section.steps.map((st) => (
+                      <li key={st.label}>
+                        <span className="project-steps__label">{st.label}</span>
+                        <p>{st.text}</p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
                 <div className={`figures figures--${layout}`}>
                   {section.images.map((image, k) => (
                     <figure key={image.id} className={`figure figure--${image.kind}`}>
@@ -132,7 +142,16 @@ export default function ProjectPage() {
                         <Picture image={image} sizes={sizesFor[layout]} />
                         <span className="figure__badge" aria-hidden="true"><Magnify /></span>
                       </button>
-                      {image.caption && <figcaption>{image.caption}</figcaption>}
+                      {(image.caption || image.legend) && (
+                        <figcaption>
+                          {image.caption}
+                          {image.legend && (
+                            <ol className="figure__legend" aria-label="Legend">
+                              {image.legend.map((l) => <li key={l}>{l}</li>)}
+                            </ol>
+                          )}
+                        </figcaption>
+                      )}
                     </figure>
                   ))}
                 </div>

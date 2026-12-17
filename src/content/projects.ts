@@ -28,11 +28,28 @@ function img(
   };
 }
 
+/** A render rebuilt from its page: base image plus the separate people layers, without fades or labels. */
+const layered = (page: number, box: [number, number, number, number], width: number, hideImages: number[] = []): ImageSource =>
+  ({ page, crop: box, width, hideImages, hideText: [[0, 0, 1, 1]], trim: true });
+
+/** Rio Verde massing steps (PDF p.10), shown as text on the page and in the 3D panel. */
+const RIO_STEPS = [
+  { label: 'Block', text: 'Start with a basic geometric shape, such as a simple oblong or plain block. This is your starting mass or "shell."' },
+  { label: 'Curves', text: 'Begin subtracting from the base form to soften the edges and to create an elliptical or circular form. This process introduces fluidity and curvature, breaking the rigid lines of the original base.' },
+  { label: 'Final form', text: 'Adding cylinders, positioned strategically, forms a cohesive design. Finally, refine the massing diagram into a finished form. The three shapes should now appear as a unified design, each contributing to the overall aesthetic and function of the structure.' },
+];
+
 /* ------------------------------------------------------------------ */
 /* Project 1 — Rio Verde's Center (pages 5–22)                         */
 /* ------------------------------------------------------------------ */
 
 const RV = 'rio-verde-center';
+/** Grid cells of the nine site perspectives on p.22, row by row. */
+const SITE_CELLS: [number, number, number, number][] = [
+  [0.035, 0.100, 0.326, 0.332], [0.354, 0.100, 0.646, 0.332], [0.674, 0.100, 0.965, 0.332],
+  [0.035, 0.382, 0.326, 0.613], [0.355, 0.382, 0.645, 0.613], [0.674, 0.382, 0.965, 0.613],
+  [0.035, 0.663, 0.327, 0.895], [0.354, 0.663, 0.646, 0.895], [0.674, 0.663, 0.965, 0.895],
+];
 
 const rioVerde: Project = {
   slug: RV,
@@ -50,7 +67,7 @@ const rioVerde: Project = {
       title: 'Location & Vicinity Maps',
       body: [],
       images: [
-        img(RV, 'vicinity-map', 'map', 'Vicinity map of the 9,945 sqm site between Alcalde Jose and F. Conception streets in Pasig, with the Pasig River to the west and nearby landmarks marked', { page: 6, crop: [0.106, 0.118, 0.969, 0.88] }, {
+        img(RV, 'vicinity-map', 'map', 'Vicinity map of the 9,945 sqm site between Alcalde Jose and F. Concepcion streets in Pasig, with the Pasig River to the west, nearby landmarks marked and a north arrow', { page: 6, crop: [0.015, 0.118, 0.969, 0.962], hideText: [[0.4, 0.93, 1, 0.99]], textFix: [['F. CONCEPTION', 'F. CONCEPCION']] }, {
           caption: 'Site 9945 sqm. Nearby: University of the City of Pasig, Plaza Familia, Bernardino Heritage House, Pasig City Museum, Immaculate Conception Cathedral of Pasig, Department of Education (Divisional Office), Pasig River.',
           review: 'R14',
         }),
@@ -68,16 +85,16 @@ const rioVerde: Project = {
         'Climate Change: Changes in climate patterns have led to more intense and frequent weather events, including typhoons.',
       ],
       images: [
-        img(RV, 'sun-wind', 'diagram', 'Site model diagram showing the sun path from sunrise to sunset over the site, with northeast and southwest monsoon winds and noise sources', { page: 7, crop: [0.02, 0.09, 0.66, 0.52] }, { caption: 'Sun path, NE and SW monsoon' }),
-        img(RV, 'typhoon-path', 'diagram', 'Typhoon path wind rose over a plan of the neighbourhood, with the longest bars from the east', { page: 7, crop: [0.5, 0.33, 0.96, 0.93] }, { caption: 'Typhoon path' }),
+        img(RV, 'sun-wind', 'diagram', 'Site model diagram showing the sun path from sunrise to sunset over the site, with northeast and southwest monsoon winds, noise sources and a north arrow', { page: 7, crop: [0.015, 0.09, 0.81, 0.545], hideImages: [0, 1, 11, 12], hideText: [[0.66, 0.33, 0.82, 0.37]] }, { caption: 'Sun path, NE and SW monsoon' }),
+        img(RV, 'typhoon-path', 'diagram', 'Typhoon path wind rose over a plan of the neighbourhood, with the longest bars from the east', { page: 7, crop: [0.47, 0.33, 0.985, 0.985], hideImages: [2, 3, 4, 5, 6, 7, 8, 9, 10], hideText: [[0, 0.55, 0.48, 1], [0.4, 0.93, 1, 0.99]] }, { caption: 'Typhoon path' }),
       ],
     },
     {
       id: 'site',
       title: 'Site Elevation',
       images: [
-        img(RV, 'site-elevation', 'drawing', 'Long site elevation with eight numbered zones and a thumbnail render of each zone', { page: 8, crop: [0, 0.1, 1, 0.97] }, {
-          caption: 'Legends: 1. Plaza (Statue) 2. Parking Entrance 3. Visitor Center 4. Public Bathroom 5. Fountain 6. Playground 7. Parking Exit 8. Recreational area',
+        img(RV, 'site-elevation', 'drawing', 'Long site elevation with eight numbered zones and a thumbnail render of each zone', { page: 8, crop: [0, 0.1, 1, 0.97], hideText: [[0.38, 0.925, 1, 0.96]], textFix: [['Legends:', 'Legend:']] }, {
+          caption: 'Legend: 1. Plaza (Statue) 2. Parking Entrance 3. Visitor Center 4. Public Bathroom 5. Fountain 6. Playground 7. Parking Exit 8. Recreational area',
         }),
       ],
     },
@@ -85,15 +102,19 @@ const rioVerde: Project = {
       id: 'site',
       title: 'Site Development Plan',
       images: [
-        img(RV, 'site-development-plan', 'drawing', 'Site development plan of the 221 m by 45 m linear park along Alcalde Jose, with the visitor center at the A. Mabini Street end and zones 1 to 8 marked', { page: 9, crop: [0, 0.19, 1, 0.89] }, { caption: '45 m × 221 m. A. Mabini Street, F. Conception, Alcalde Jose' }),
+        img(RV, 'site-development-plan', 'drawing', 'Site development plan of the 221 m by 45 m linear park along Alcalde Jose, with the visitor center at the A. Mabini Street end and zones 1 to 8 marked', { page: 9, crop: [0, 0.19, 1, 0.89], textFix: [['F. CONCEPTION', 'F. CONCEPCION']] }, {
+          caption: '45 m × 221 m. A. Mabini Street, F. Concepcion, Alcalde Jose',
+          legend: ['Plaza (Statue)', 'Parking Entrance', 'Visitor Center', 'Public Bathroom', 'Fountain', 'Playground', 'Parking Exit', 'Recreational area'],
+        }),
       ],
     },
     {
       id: 'massing',
       title: 'Massing',
       part: 'Visitor’s Center',
+      steps: RIO_STEPS,
       images: [
-        img(RV, 'massing-diagram', 'diagram', 'Three-step massing diagram: a rounded oblong block, then two cylinders with a small cylinder between them, then the final two-volume pavilion with roof deck and curved stair', { page: 10, crop: [0.04, 0.2, 0.98, 0.52] }, { review: 'R18' }),
+        img(RV, 'massing-diagram', 'diagram', 'Three-step massing diagram: a rounded oblong block, then two cylinders with a small cylinder between them, then the final two-volume pavilion with roof deck and curved stair', { page: 10, crop: [0.04, 0.2, 0.98, 0.385] }, { review: 'R18' }),
         img(RV, 'massing-render', 'render', 'Dusk render of the visitor center’s curved timber-clad wall with the Rio Verde Center sign', { page: 10, embedded: 'p10_03_768x432.png' }, { sourceWidth: 768 }),
       ],
     },
@@ -105,8 +126,8 @@ const rioVerde: Project = {
         'The Visitor’s Center is imagined as more than a place to receive guests—it is the first chapter of their journey. Two circular volumes come together to create a flowing sequence, beginning with the reception and information area before leading visitors toward the exhibition and community spaces. At the heart of the administrative wing, a planted courtyard introduces a moment of calm, while the open exhibition space becomes a place for discovery, learning, and connection. As visitors move through the curved spaces, they encounter areas to rest, recharge, gather, and engage with the community. Every curve guides the journey, and every space tells a story—transforming the simple act of arrival into an experience worth remembering.',
       ],
       images: [
-        img(RV, 'plan-ground', 'drawing', 'Visitor’s center floor plan: administrative wing ring around a planted courtyard, reception desk, notice board area, exhibition area, Wi-Fi charging station and resting lounge', { page: 11, crop: [0, 0.17, 0.5, 0.65] }, { caption: 'Proposed Visitor’s Center Floor Plan, scale 1:100', sourceWidth: 1053, review: 'R21' }),
-        img(RV, 'plan-roof-deck', 'drawing', 'Roof deck floor plan with rings of round tables around two planted openings and a curved external stair', { page: 11, crop: [0.52, 0.17, 0.99, 0.65] }, { caption: 'Roof Deck Floor Plan, scale 1:100', sourceWidth: 878 }),
+        img(RV, 'plan-ground', 'drawing', 'Visitor’s center floor plan: administrative wing ring around a planted courtyard, reception desk, notice board area, exhibition area, Wi-Fi charging station and resting lounge', { page: 11, file: 'rio-verde-center/vistors center fp.jpg', trim: true }, { caption: 'Proposed Visitor’s Center Floor Plan, scale 1:100', sourceWidth: 2000, review: 'R21' }),
+        img(RV, 'plan-roof-deck', 'drawing', 'Roof deck floor plan with rings of round tables around two planted openings and a curved external stair', { page: 11, file: 'rio-verde-center/roof deck fp.jpg', trim: true }, { caption: 'Roof Deck Floor Plan, scale 1:100', sourceWidth: 2000 }),
       ],
     },
     {
@@ -132,14 +153,14 @@ const rioVerde: Project = {
       title: 'Interior Perspectives',
       part: 'Visitor’s Center',
       images: [
-        img(RV, 'int-reception', 'render', 'Reception area with a white curved desk, timber slat wall and two green walls', { page: 14, embedded: 'p14_00_576x324.png' }, { caption: 'Reception Area', sourceWidth: 576 }),
-        img(RV, 'int-exhibition', 'render', 'Exhibition area with framed Pasig maps, a portrait panel and display cases', { page: 14, embedded: 'p14_01_576x324.png' }, { caption: 'Exhibition Area', sourceWidth: 576 }),
-        img(RV, 'int-information', 'render', 'Information area with easels of colourful boards and a gold ring sculpture', { page: 14, embedded: 'p14_02_576x324.png' }, { caption: 'Information Area', sourceWidth: 576 }),
-        img(RV, 'int-lobby', 'render', 'Wide view of the round interior with a circular skylight, pink planter bench, lounge seating and exhibition walls', { page: 14, embedded: 'p14_04_953x461.png' }, { sourceWidth: 953 }),
-        img(RV, 'deck-tree', 'render', 'Roof deck dining area under a timber canopy with a circular opening around a tree', { page: 15, embedded: 'p15_00_768x432.png' }, { sourceWidth: 768, review: 'R20' }),
-        img(RV, 'deck-street', 'render', 'Roof deck tables looking over the street and the second pavilion', { page: 15, embedded: 'p15_01_576x324.png' }, { sourceWidth: 576 }),
-        img(RV, 'deck-planter', 'render', 'Roof deck with orange chairs around a round planter under a ring canopy', { page: 15, embedded: 'p15_05_576x324.png' }, { sourceWidth: 576 }),
-        img(RV, 'deck-edge', 'render', 'Roof deck edge with a curved railing above the painted street', { page: 15, embedded: 'p15_08_576x324.png' }, { sourceWidth: 576 }),
+        img(RV, 'int-reception', 'render', 'Reception area with a white curved desk, timber slat wall and two green walls', { page: 14, file: 'rio-verde-center/reception pers.png', crop: [0, 0, 1, 0.89] }, { caption: 'Reception Area', sourceWidth: 900 }),
+        img(RV, 'int-exhibition', 'render', 'Exhibition area with framed Pasig maps, a portrait panel and display cases', { page: 14, file: 'rio-verde-center/exhibit pers.png', crop: [0, 0, 1, 0.875] }, { caption: 'Exhibition Area', sourceWidth: 946 }),
+        img(RV, 'int-information', 'render', 'Information area with easels of colourful boards and a gold ring sculpture', { page: 14, file: 'rio-verde-center/info pers.png', crop: [0, 0, 1, 0.915] }, { caption: 'Information Area', sourceWidth: 888 }),
+        img(RV, 'int-lobby', 'render', 'Wide view of the round interior with a circular skylight, pink planter bench, lounge seating and exhibition walls', layered(14, [0.439, 0.517, 0.999, 0.900], 953, [3]), { sourceWidth: 953 }),
+        img(RV, 'deck-tree', 'render', 'Roof deck dining area under a timber canopy with a circular opening around a tree', layered(15, [0.472, 0.512, 0.960, 0.900], 768, [2]), { sourceWidth: 768, review: 'R20' }),
+        img(RV, 'deck-street', 'render', 'Roof deck tables looking over the street and the second pavilion', { page: 15, file: 'rio-verde-center/perspectives (2).png' }, { sourceWidth: 922 }),
+        img(RV, 'deck-planter', 'render', 'Roof deck with orange chairs around a round planter under a ring canopy', { page: 15, file: 'rio-verde-center/perspectives (4).png' }, { sourceWidth: 940 }),
+        img(RV, 'deck-edge', 'render', 'Roof deck edge with a curved railing above the painted street', { page: 15, file: 'rio-verde-center/perspectives (3).png' }, { sourceWidth: 932 }),
       ],
     },
     {
@@ -188,12 +209,20 @@ const rioVerde: Project = {
       title: 'Interior Perspectives',
       part: 'Public Bathroom',
       images: [
-        img(RV, 'bath-int-1', 'render', 'Bathroom interior with a tree in a stone planter under a round skylight, urinals behind and vessel basins on a terrazzo counter', { page: 20, embedded: 'p20_00_960x540.png' }, { sourceWidth: 960 }),
-        img(RV, 'bath-int-2', 'render', 'Bathroom interior with the central tree planter, cubicles and geometric tile wall', { page: 20, embedded: 'p20_02_768x432.png' }, { sourceWidth: 768 }),
-        img(RV, 'bath-int-3', 'render', 'Bathroom interior with the round skylight over the tree planter and green tiled wash area', { page: 20, embedded: 'p20_06_768x432.png' }, { sourceWidth: 768 }),
+        img(RV, 'bath-int-1', 'render', 'Bathroom interior with a tree in a stone planter under a round skylight, urinals behind and vessel basins on a terrazzo counter', layered(20, [0.233, 0.128, 0.805, 0.583], 960, [1]), { sourceWidth: 960 }),
+        img(RV, 'bath-int-2', 'render', 'Bathroom interior with the central tree planter, cubicles and geometric tile wall', layered(20, [0.155, 0.616, 0.521, 0.907], 768, [1]), { sourceWidth: 768 }),
+        img(RV, 'bath-int-3', 'render', 'Bathroom interior with the round skylight over the tree planter and green tiled wash area', layered(20, [0.576, 0.616, 0.945, 0.910], 768, [1]), { sourceWidth: 768 }),
         img(RV, 'bath-int-4', 'render', 'Curved terrazzo vanity with white vessel basins, black taps and oval mirrors on green tiles with trailing plants', { page: 21, embedded: 'p21_00_768x432.png' }, { sourceWidth: 768 }),
         img(RV, 'bath-int-5', 'render', 'Close view of the curved vanity and hanging plants', { page: 21, embedded: 'p21_01_768x432.png' }, { sourceWidth: 768 }),
         img(RV, 'bath-int-6', 'render', 'Row of round mirrors above the terrazzo counter', { page: 21, embedded: 'p21_02_768x432.png' }, { sourceWidth: 768, review: 'R25' }),
+      ],
+    },
+    {
+      id: 'interiors',
+      title: 'Material Board',
+      part: 'Public Bathroom',
+      images: [
+        img(RV, 'bath-material-board', 'diagram', 'Material board: a lit vanity with oval mirrors, grey stone tiles, green wall tiles, outdoor toilet blocks among trees and a trailing ivy', { page: 21, crop: [0.777, 0.225, 0.97, 0.815] }),
       ],
     },
     {
@@ -210,7 +239,7 @@ const rioVerde: Project = {
           'Playground with a slide on pink and yellow paths',
           'Lawn with trees and outdoor exercise equipment',
           'Curved timber and red path through planting and picnic tables',
-        ][i], { page: 22, embedded: `p22_0${i}_576x324.png` }, { sourceWidth: 576 }),
+        ][i], layered(22, SITE_CELLS[i], 576), { sourceWidth: 576 }),
       ),
     },
   ],
@@ -229,11 +258,7 @@ const rioVerde: Project = {
   feature: {
     type: 'massing-steps',
     sourcePage: 10,
-    steps: [
-      { label: 'Block', text: 'Start with a basic geometric shape, such as a simple oblong or plain block. This is your starting mass or "shell."' },
-      { label: 'Curves', text: 'Begin subtracting from the base form to soften the edges and to create an elliptical or circular form. This process introduces fluidity and curvature, breaking the rigid lines of the original base.' },
-      { label: 'Final form', text: 'Adding cylinders, positioned strategically, forms a cohesive design. Finally, refine the massing diagram into a finished form. The three shapes should now appear as a unified design, each contributing to the overall aesthetic and function of the structure.' },
-    ],
+    steps: RIO_STEPS,
   },
   tools: ['views', 'drawings', 'info'],
 };
@@ -247,7 +272,7 @@ const TS = 'two-storey-residence';
 const house: Project = {
   slug: TS,
   number: 2,
-  title: 'Two Storey Residence House',
+  title: 'Two-Storey Residence',
   tagline: 'Contemporary Residential Design',
   pdfPages: [23, 27],
   hero: img(TS, 'hero', 'render', 'Dusk render of a cream two-storey house with a red hip roof and timber soffit, tall black-framed windows, a stone-clad pier, glass balconies and two cars in the carport', { page: 23, embedded: 'p23_00_1004x565.png' }, { sourceWidth: 1004, review: 'R30' }),
@@ -408,12 +433,12 @@ const bgc: Project = {
       id: 'plans',
       title: 'Floor Plans',
       images: [
-        img(BG, 'plan-concourse', 'drawing', 'Concourse level floor plan with numbered rooms and blue circulation arrows', { page: 33, crop: [0.1, 0.18, 0.5, 0.8] }, {
+        img(BG, 'plan-concourse', 'drawing', 'Concourse level floor plan with numbered rooms and blue circulation arrows', { page: 33, crop: [0.1, 0.18, 0.5, 0.8], textFix: [['LACKTATING', 'LACTATING']] }, {
           caption: 'Concourse Level Floor Plan. 1. Ticketing Booth 2. Turnstile 3. Food Stall 4. Toilets 5. PWD Toilet 6. Lactating Room 7. Help Desk 8. Security Check 9. Fire Exits 10. Staff Room 11. CCTV Room 12. Utilities 13. Storage 14. Mall Entrance',
           sourceWidth: 1852,
           review: 'R40',
         }),
-        img(BG, 'plan-platform', 'drawing', 'Platform level floor plan with tracks down the middle and waiting areas on both platforms', { page: 33, crop: [0.56, 0.18, 0.98, 0.8] }, {
+        img(BG, 'plan-platform', 'drawing', 'Platform level floor plan with tracks down the middle and waiting areas on both platforms', { page: 33, crop: [0.56, 0.18, 0.98, 0.8], textFix: [['PLATFROM', 'PLATFORM']] }, {
           caption: 'Platform Level Floor Plan. 1. Special Boarding Area 2. Security 3. Fire Exits 4. Waiting Area',
           sourceWidth: 1482,
           review: 'R40',

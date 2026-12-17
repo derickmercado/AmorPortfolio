@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { BufferGeometry, CatmullRomCurve3, PlaneGeometry, TubeGeometry, Vector3 } from 'three';
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, MeshStandardMaterial, PlaneGeometry } from 'three';
 import type { ModelProps } from '../types';
 import { seeded, Tree, type Quality } from '../shared';
 import { useClay } from '../clay';
@@ -29,20 +29,47 @@ function useWaveRoof() {
   }, []);
 }
 
+/** Two wide wave bands across the long facade (front elevation, p.34): ribbons ~1.3 m tall. */
 function useWaveBands() {
-  return useMemo(() => [9.2, 11.0, 14.6].map((y, k) => {
-    const pts = Array.from({ length: 40 }, (_, i) => {
-      const x = -STATION.halfL + (i / 39) * STATION.halfL * 2;
-      return new Vector3(x, y + 0.45 * Math.sin(x * 0.22 + k), STATION.halfW + 0.25);
-    });
-    return new TubeGeometry(new CatmullRomCurve3(pts), 120, 0.28, 6, false);
+  return useMemo(() => [9.6, 14.4].map((y, k) => {
+    const n = 160, h = 1.3, L = STATION.halfL, z = STATION.halfW + 0.35;
+    const pos: number[] = [], idx: number[] = [];
+    for (let i = 0; i <= n; i++) {
+      const x = -L + (i / n) * L * 2;
+      const yc = y + 0.7 * Math.sin(x * 0.2 + k * 1.4);
+      pos.push(x, yc - h / 2, z, x, yc + h / 2, z);
+      if (i < n) { const j = i * 2; idx.push(j, j + 2, j + 1, j + 1, j + 2, j + 3); }
+    }
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
   }), []);
+}
+
+/** White wing canopy over the entrance (hero render, p.31). */
+function useEntranceCanopy() {
+  return useMemo(() => {
+    const g = new PlaneGeometry(22, 11, 22, 8);
+    g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      p.setY(i, 0.9 * Math.sin((x / 22) * Math.PI) - 0.12 * z); // gentle wing lifting at the middle, sloping outward
+    }
+    g.computeVertexNormals();
+    return g;
+  }, []);
 }
 
 export function BgcMassing({ clippingPlanes }: ModelProps) {
   const mats = useClay(clippingPlanes);
   const roof = useWaveRoof();
   const bands = useWaveBands();
+  const canopy = useEntranceCanopy();
+  const green = useMemo(() => new MeshStandardMaterial({ color: '#7d9566', roughness: 0.95 }), []);
+  const white = useMemo(() => new MeshStandardMaterial({ color: '#f5f4f1', roughness: 0.6, side: DoubleSide }), []);
   const { halfL: L, halfW: W, concourse } = STATION;
   const cols = useMemo(() => {
     const out: Array<[number, number]> = [];
@@ -79,11 +106,31 @@ export function BgcMassing({ clippingPlanes }: ModelProps) {
           <cylinderGeometry args={[0.25, 0.25, STATION.roofY - STATION.platformY, 8]} />
         </mesh>
       ))}
-      {bands.map((g, i) => <mesh key={`b${i}`} geometry={g} material={mats.light} castShadow />)}
-      {/* lettering pier at the entrance, as a plain column (front elevation, p.34) */}
-      <mesh position={[-L + 9, 9, W + 0.8]} material={mats.dark} castShadow receiveShadow>
-        <boxGeometry args={[3, 18, 1.6]} />
-      </mesh>
+      {bands.map((g, i) => <mesh key={`b${i}`} geometry={g} material={white} castShadow receiveShadow />)}
+      {/* green planter strips along the facade (hero render, p.31) */}
+      {[8.0, 12.6, 16.6].map((y) => (
+        <mesh key={`g${y}`} position={[0, y, W + 0.75]} material={green} castShadow receiveShadow>
+          <boxGeometry args={[L * 2 - 2, 0.55, 0.9]} />
+        </mesh>
+      ))}
+      {/* lettering towers at the entrance: BGC and the logo tower (front elevation, p.34) */}
+      {[-L + 9, 6].map((x, i) => (
+        <group key={`t${i}`}>
+          <mesh position={[x, 9.5, W + 1.0]} material={mats.dark} castShadow receiveShadow>
+            <boxGeometry args={[3.2, 19, 1.8]} />
+          </mesh>
+          <mesh position={[x, 9.5, W + 1.95]} material={green} castShadow receiveShadow>
+            <boxGeometry args={[0.5, 17, 0.12]} />
+          </mesh>
+        </group>
+      ))}
+      {/* entrance canopy on slim posts */}
+      <mesh geometry={canopy} position={[L - 8, 6.2, W + 8]} material={white} castShadow receiveShadow />
+      {[[-9, -4], [9, -4], [-9, 4], [9, 4]].map(([dx, dz]) => (
+        <mesh key={`cp${dx}${dz}`} position={[L - 8 + dx, 3, W + 8 + dz]} material={mats.light} castShadow>
+          <cylinderGeometry args={[0.15, 0.15, 6, 8]} />
+        </mesh>
+      ))}
     </group>
   );
 }

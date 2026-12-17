@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef } from 'react';
 import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Shape, type Group, type Material } from 'three';
 import gsap from 'gsap';
 import type { ModelProps } from '../types';
-import { ringGeometry, seeded, Shrub, Tree, type Quality } from '../shared';
+import { ringGeometry, seeded, Shrub, TallTree, Tree, type Quality } from '../shared';
 import { useClay } from '../clay';
 
 /**
  * Rio Verde's Center, simplified massing. Frame (metres): the linear park runs
- * x 0→221 along Alcalde Jose (z 0→45), A. Mabini Street at x < 0, F. Conception at z < 0.
+ * x 0→221 along Alcalde Jose (z 0→45), A. Mabini Street at x < 0, F. Concepcion at z < 0.
  * The 45 m × 221 m site and 9945 sqm are printed in the PDF (pp. 6, 9). The visitor's
  * center footprint (two circular volumes and a reception lobe, p.11) and the public
  * bathroom (two round blocks around planted cores, p.17) are placed and sized by
@@ -24,7 +24,32 @@ export const BATH: Drum[] = [
   { x: 52, z: 19.5, r: 4.6, core: 1.4 },       // female toilet
   { x: 63.5, z: 27, r: 4.6, core: 1.4 },       // male toilet, PWD and utility rooms
 ];
-const WALL_H = 4.2, DECK = 0.3, RAIL = 1.1, CANOPY_Y = 7.4;
+const WALL_H = 4.2, DECK = 0.3, RAIL = 1.1, CANOPY_Y = 7.4, MIDDLE_H = 2.4;
+
+/** Curved external stair wrapping the exhibition drum up to the roof deck (roof deck plan p.11, elevations p.13). */
+function CurvedStair({ d, mats }: { d: Drum; mats: Record<string, Material> }) {
+  const n = 22, rise = (WALL_H + DECK) / n, r = d.r + 1.05, start = -0.35, sweep = 1.9; // radians
+  const step = useMemo(() => new BoxGeometry(1.5, rise, (sweep / n) * r + 0.05), [rise, r]);
+  return (
+    <group position={[d.x, 0, d.z]}>
+      {Array.from({ length: n }, (_, i) => {
+        const a = start + ((i + 0.5) / n) * sweep;
+        return (
+          <mesh key={i} geometry={step} position={[Math.cos(a) * r, rise * (i + 0.5), Math.sin(a) * r]} rotation-y={-a} material={mats.wall} castShadow receiveShadow />
+        );
+      })}
+      {/* curved outer balustrade, as a low solid band following the flight */}
+      {Array.from({ length: n }, (_, i) => {
+        const a = start + ((i + 0.5) / n) * sweep;
+        return (
+          <mesh key={`b${i}`} position={[Math.cos(a) * (r + 0.8), rise * (i + 1) + 0.5, Math.sin(a) * (r + 0.8)]} rotation-y={-a} material={mats.light} castShadow>
+            <boxGeometry args={[0.08, 1, (sweep / n) * (r + 0.8) + 0.05]} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+}
 
 function DrumMesh({ d, mats, height, glazed }: { d: Drum; mats: Record<string, Material>; height: number; glazed?: boolean }) {
   const g = useMemo(() => ({
@@ -96,7 +121,6 @@ function useStepAnimation(step: number, groups: React.RefObject<Group | null>[])
 
 export function RioMassing({ clippingPlanes, feature = 2 }: ModelProps) {
   const mats = useClay(clippingPlanes);
-  const ramp = useMemo(() => new BoxGeometry(1.6, 0.25, 11), []);
   const { admin, lobby, exhibit } = VISITOR;
   const geo = useMemo(() => ({
     block: stadium(31, 16, WALL_H),
@@ -104,6 +128,8 @@ export function RioMassing({ clippingPlanes, feature = 2 }: ModelProps) {
     exhibitCyl: new CylinderGeometry(exhibit.r, exhibit.r, WALL_H, 64),
     smallCyl: new CylinderGeometry(2.4, 2.4, WALL_H + 0.8, 40),
     lobbyDeck: ringGeometry(lobby.r + 0.15, 0, DECK),
+    middle: new CylinderGeometry(2.4, 2.4, MIDDLE_H, 40),
+    middleRoof: new CylinderGeometry(2.8, 2.8, 0.18, 40),
     bathRoofs: BATH.map((b) => ringGeometry(b.r + 0.3, b.core ?? 0, 0.2)),
   }), [admin, exhibit, lobby]);
   const refs = [useRef<Group>(null), useRef<Group>(null), useRef<Group>(null)];
@@ -125,15 +151,18 @@ export function RioMassing({ clippingPlanes, feature = 2 }: ModelProps) {
       {/* Step 3 — refined into the finished form (visitor's center, p.10–11) */}
       <group ref={refs[2]} name="step-final">
         <DrumMesh d={admin} mats={mats} height={WALL_H} />
-        <DrumMesh d={lobby} mats={mats} height={WALL_H} glazed />
+        <DrumMesh d={lobby} mats={mats} height={WALL_H} />
         <DrumMesh d={exhibit} mats={mats} height={WALL_H} glazed />
         <Deck d={admin} mats={mats} />
         <Deck d={exhibit} mats={mats} />
         <mesh position={[lobby.x, WALL_H, lobby.z]} material={mats.wall} castShadow receiveShadow geometry={geo.lobbyDeck} />
-        {/* curved external stair to the roof deck, simplified as a straight ramp */}
-        <Tree position={[admin.x, 0.3, admin.z]} scale={1} />
-        <Tree position={[exhibit.x, 0.3, exhibit.z]} scale={0.9} variant={1} />
-        <mesh geometry={ramp} position={[exhibit.x + exhibit.r + 1.1, WALL_H / 2, exhibit.z + 1]} rotation-x={Math.atan2(WALL_H + DECK, 11)} material={mats.wall} castShadow receiveShadow />
+        {/* the smaller middle volume between the two drums, standing above the roof deck */}
+        <mesh geometry={geo.middle} position={[lobby.x, WALL_H + DECK + MIDDLE_H / 2, lobby.z]} material={mats.light} castShadow receiveShadow />
+        <mesh geometry={geo.middleRoof} position={[lobby.x, WALL_H + DECK + MIDDLE_H, lobby.z]} material={mats.roof} castShadow receiveShadow />
+        {/* trees rising from the planted cores through the roof deck and canopy openings */}
+        <TallTree position={[admin.x, 0.3, admin.z]} trunk={8.6} crown={1.7} />
+        <TallTree position={[exhibit.x, 0.3, exhibit.z]} trunk={8.4} crown={1.55} variant={1} />
+        <CurvedStair d={exhibit} mats={mats} />
       </group>
       {/* Public bathroom */}
       {BATH.map((b, i) => (
@@ -172,11 +201,11 @@ export function RioSite({ quality }: { quality: Quality }) {
       <mesh rotation-x={-Math.PI / 2} position={[110.5, 0.01, 22.5]} material={mats.paving} receiveShadow>
         <planeGeometry args={[221, 45]} />
       </mesh>
-      {/* visitor's center block north of F. Conception */}
+      {/* visitor's center block north of F. Concepcion */}
       <mesh rotation-x={-Math.PI / 2} position={[24, 0.01, -20]} material={mats.paving} receiveShadow>
         <planeGeometry args={[34, 24]} />
       </mesh>
-      {/* streets: F. Conception, Alcalde Jose, A. Mabini */}
+      {/* streets: F. Concepcion, Alcalde Jose, A. Mabini */}
       <mesh rotation-x={-Math.PI / 2} position={[110, 0.015, -4]} material={mats.road} receiveShadow><planeGeometry args={[240, 8]} /></mesh>
       <mesh rotation-x={-Math.PI / 2} position={[110, 0.015, 49]} material={mats.road} receiveShadow><planeGeometry args={[240, 8]} /></mesh>
       <mesh rotation-x={-Math.PI / 2} position={[-5, 0.016, 5]} material={mats.road} receiveShadow><planeGeometry args={[10, 120]} /></mesh>

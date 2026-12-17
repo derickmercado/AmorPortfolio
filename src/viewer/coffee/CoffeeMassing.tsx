@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Html } from '@react-three/drei';
-import type { Mesh } from 'three';
+import { ExtrudeGeometry, Shape, type BufferGeometry, type Mesh } from 'three';
 import gsap from 'gsap';
 import type { ModelProps, Vec3 } from '../types';
 import { seeded, Shrub, Tree, type Quality } from '../shared';
@@ -16,22 +16,64 @@ import { useClay } from '../clay';
  * follows the axonometric and is an interpretation, not her module definition.
  */
 
-export interface Part { id: string; label: string; box: [number, number, number, number, number, number]; mat: string; lift: Vec3 }
+export interface Part { id: string; label: string; box: [number, number, number, number, number, number]; mat: string; lift: Vec3; shape?: 'rounded' | 'wave' }
 export const PARTS: Part[] = [
   { id: 'deck', label: 'Base deck', box: [0, 0, 0, 9.5, 0.25, 7.5], mat: 'base', lift: [0, -0.6, 0] },
-  { id: 'module', label: 'Service module', box: [1.6, 0.25, 1.4, 5.8, 3.1, 5.6], mat: 'wall', lift: [0, 0, 0] },
-  { id: 'counter', label: 'Glazed service front', box: [1.6, 1.0, 5.6, 5.8, 2.7, 5.66], mat: 'glass', lift: [0, 0, 2.4] },
+  { id: 'module', label: 'Service module', box: [1.6, 0.25, 1.4, 5.8, 3.1, 5.6], mat: 'wall', lift: [0, 0, 0], shape: 'rounded' },
+  { id: 'counter', label: 'Glazed service front', box: [1.6, 1.0, 5.6, 4.6, 2.7, 5.66], mat: 'glass', lift: [0, 0, 2.4] },
+  { id: 'band', label: 'Wavy timber band', box: [1.6, 0.35, 5.62, 4.6, 1.0, 5.7], mat: 'timber', lift: [0, -0.2, 3.4], shape: 'wave' },
   { id: 'roof', label: 'Roof slab', box: [1.3, 3.1, 1.1, 6.1, 3.4, 5.9], mat: 'roof', lift: [0, 2.6, 0] },
   { id: 'canopy', label: 'Canopy', box: [5.8, 2.55, 3.2, 8.6, 2.75, 5.6], mat: 'dark', lift: [2.6, 1.2, 0] },
   { id: 'post', label: 'Canopy post', box: [8.4, 0.25, 5.4, 8.6, 2.55, 5.6], mat: 'dark', lift: [2.6, 0, 0] },
   { id: 'sign', label: 'Sign', box: [2.0, 3.4, 2.2, 2.9, 5.0, 2.4], mat: 'dark', lift: [-1.2, 3.4, -1.2] },
+  { id: 'sign2', label: 'Second sign', box: [8.62, 0.25, 4.3, 8.84, 3.0, 5.6], mat: 'dark', lift: [3.4, 0, 0.8] },
 ];
+
+/** Footprint with the front corner rounded where the glazing turns (axonometric p.29). */
+function roundedModule(w: number, d: number, h: number, r: number) {
+  // shape x = world x, shape y = -world z (the extrusion is turned to stand upright)
+  const s = new Shape();
+  s.moveTo(-w / 2, d / 2);
+  s.lineTo(w / 2, d / 2);
+  s.lineTo(w / 2, -d / 2 + r);
+  s.absarc(w / 2 - r, -d / 2 + r, r, 0, -Math.PI / 2, true);
+  s.lineTo(-w / 2, -d / 2);
+  s.closePath();
+  const g = new ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 24 });
+  g.rotateX(-Math.PI / 2);
+  g.center();
+  return g;
+}
+
+/** Timber band along the service front with a wavy top edge (axonometric p.29). */
+function waveBand(w: number, h: number, t: number) {
+  const s = new Shape();
+  s.moveTo(0, 0);
+  s.lineTo(w, 0);
+  const n = 48;
+  for (let i = n; i >= 0; i--) {
+    const x = (i / n) * w;
+    s.lineTo(x, h * 0.7 + h * 0.3 * Math.sin((x / w) * Math.PI * 6));
+  }
+  s.closePath();
+  const g = new ExtrudeGeometry(s, { depth: t, bevelEnabled: false });
+  g.center();
+  return g;
+}
+
+function partGeometry(p: Part): BufferGeometry | null {
+  const [x0, y0, z0, x1, y1, z1] = p.box;
+  if (p.shape === 'rounded') return roundedModule(x1 - x0, z1 - z0, y1 - y0, 1.1);
+  if (p.shape === 'wave') return waveBand(x1 - x0, y1 - y0, z1 - z0);
+  return null;
+}
 
 export function CoffeeMassing({ clippingPlanes, feature = 0 }: ModelProps) {
   const mats = useClay(clippingPlanes);
   const meshes = useRef<(Mesh | null)[]>([]);
   const first = useRef(true);
   const [labels, setLabels] = useState(false);
+  const shaped = useMemo(() => Object.fromEntries(PARTS.map((p) => [p.id, partGeometry(p)]).filter(([, g]) => g)) as Record<string, BufferGeometry>, []);
 
   // Separate: each part moves out along its own direction; reassemble: back to place.
   useEffect(() => {
@@ -68,7 +110,7 @@ export function CoffeeMassing({ clippingPlanes, feature = 0 }: ModelProps) {
             castShadow
             receiveShadow
           >
-            <boxGeometry args={[x1 - x0, y1 - y0, z1 - z0]} />
+            {shaped[p.id] ? <primitive object={shaped[p.id]} attach="geometry" /> : <boxGeometry args={[x1 - x0, y1 - y0, z1 - z0]} />}
             {labels && p.id !== 'post' && (
               <Html position={[0, (y1 - y0) / 2 + 0.35, 0]} center zIndexRange={[15, 10]}>
                 <span className="part-label">{p.label}</span>

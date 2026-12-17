@@ -9,6 +9,8 @@
 export interface ImageSource {
   /** 1-based PDF page. */
   page: number;
+  /** Original export from the author, under source/originals/; used instead of the PDF when sharper. `crop` then applies to this file. */
+  file?: string;
   /** Embedded image file from work/pdf/images, when the clean original is usable. */
   embedded?: string;
   /**
@@ -16,6 +18,16 @@ export interface ImageSource {
    * Used for vector drawings (rendered at high DPI) and composed sheets.
    */
   crop?: [number, number, number, number];
+  /** Page image layers (by index in page.get_images) left out of the crop, e.g. white fade overlays. */
+  hideImages?: number[];
+  /** Areas (fractions of the page) whose text is left out, e.g. labels or a tagline behind images. */
+  hideText?: [number, number, number, number][];
+  /** Text corrections made in the PDF's own text layer and font before rendering: [find, replace]. */
+  textFix?: [string, string][];
+  /** Output width in pixels (default: 400 DPI). Use the base image's width for renders. */
+  width?: number;
+  /** Trim pure-white margins left by the page's clipping. */
+  trim?: boolean;
 }
 
 export type ImageKind = 'render' | 'drawing' | 'diagram' | 'map' | 'photo';
@@ -34,6 +46,8 @@ export interface PortfolioImage {
   /** Native pixel width of the best source we have (to warn about soft images). */
   sourceWidth?: number;
   review?: string;
+  /** Numbered key shown under the image (e.g. the site legend). */
+  legend?: string[];
 }
 
 /** A dimension that is printed in the PDF. Nothing else may be shown as a dimension. */
@@ -51,6 +65,8 @@ export interface Section {
   part?: string;
   body?: string[];
   images: PortfolioImage[];
+  /** Numbered steps shown as text with the images (e.g. massing steps). */
+  steps?: { label: string; text: string }[];
 }
 
 export type SpecialFeature =

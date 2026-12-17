@@ -17,8 +17,8 @@
   ]
  },
  "/images/rio-verde-center/vicinity-map": {
-  "width": 4040,
-  "height": 2522,
+  "width": 4465,
+  "height": 2793,
   "widths": [
    800,
    1600,
@@ -26,21 +26,21 @@
   ]
  },
  "/images/rio-verde-center/sun-wind": {
-  "width": 2996,
-  "height": 1424,
+  "width": 3721,
+  "height": 1507,
   "widths": [
    800,
    1600,
-   2996
+   3200
   ]
  },
  "/images/rio-verde-center/typhoon-path": {
-  "width": 2153,
-  "height": 1986,
+  "width": 2410,
+  "height": 2168,
   "widths": [
    800,
    1600,
-   2153
+   2410
   ]
  },
  "/images/rio-verde-center/site-elevation": {
@@ -63,7 +63,7 @@
  },
  "/images/rio-verde-center/massing-diagram": {
   "width": 4399,
-  "height": 1060,
+  "height": 613,
   "widths": [
    800,
    1600,
@@ -79,21 +79,21 @@
   ]
  },
  "/images/rio-verde-center/plan-ground": {
-  "width": 2340,
-  "height": 1589,
+  "width": 1816,
+  "height": 1304,
   "widths": [
    800,
    1600,
-   2340
+   1816
   ]
  },
  "/images/rio-verde-center/plan-roof-deck": {
-  "width": 2200,
-  "height": 1589,
+  "width": 1728,
+  "height": 1248,
   "widths": [
    800,
    1600,
-   2200
+   1728
   ]
  },
  "/images/rio-verde-center/section-long": {
@@ -133,61 +133,67 @@
   ]
  },
  "/images/rio-verde-center/int-reception": {
-  "width": 576,
-  "height": 324,
+  "width": 900,
+  "height": 451,
   "widths": [
-   576
+   640,
+   900
   ]
  },
  "/images/rio-verde-center/int-exhibition": {
-  "width": 576,
-  "height": 324,
+  "width": 946,
+  "height": 439,
   "widths": [
-   576
+   640,
+   946
   ]
  },
  "/images/rio-verde-center/int-information": {
-  "width": 576,
-  "height": 324,
+  "width": 888,
+  "height": 459,
   "widths": [
-   576
+   640,
+   888
   ]
  },
  "/images/rio-verde-center/int-lobby": {
-  "width": 953,
+  "width": 880,
   "height": 461,
   "widths": [
    640,
-   953
+   880
   ]
  },
  "/images/rio-verde-center/deck-tree": {
-  "width": 768,
+  "width": 769,
   "height": 432,
   "widths": [
    640,
-   768
+   769
   ]
  },
  "/images/rio-verde-center/deck-street": {
-  "width": 576,
-  "height": 324,
+  "width": 922,
+  "height": 516,
   "widths": [
-   576
+   640,
+   922
   ]
  },
  "/images/rio-verde-center/deck-planter": {
-  "width": 576,
-  "height": 324,
+  "width": 940,
+  "height": 547,
   "widths": [
-   576
+   640,
+   940
   ]
  },
  "/images/rio-verde-center/deck-edge": {
-  "width": 576,
-  "height": 324,
+  "width": 932,
+  "height": 521,
   "widths": [
-   576
+   640,
+   932
   ]
  },
  "/images/rio-verde-center/bath-massing": {
@@ -261,19 +267,19 @@
   ]
  },
  "/images/rio-verde-center/bath-int-2": {
-  "width": 768,
+  "width": 769,
   "height": 432,
   "widths": [
    640,
-   768
+   769
   ]
  },
  "/images/rio-verde-center/bath-int-3": {
-  "width": 768,
-  "height": 432,
+  "width": 769,
+  "height": 433,
   "widths": [
    640,
-   768
+   769
   ]
  },
  "/images/rio-verde-center/bath-int-4": {
@@ -300,39 +306,47 @@
    768
   ]
  },
- "/images/rio-verde-center/site-persp-1": {
-  "width": 576,
-  "height": 324,
+ "/images/rio-verde-center/bath-material-board": {
+  "width": 904,
+  "height": 1953,
   "widths": [
-   576
+   800,
+   904
+  ]
+ },
+ "/images/rio-verde-center/site-persp-1": {
+  "width": 577,
+  "height": 326,
+  "widths": [
+   577
   ]
  },
  "/images/rio-verde-center/site-persp-2": {
-  "width": 576,
-  "height": 324,
+  "width": 574,
+  "height": 325,
   "widths": [
-   576
+   574
   ]
  },
  "/images/rio-verde-center/site-persp-3": {
   "width": 576,
-  "height": 324,
+  "height": 326,
   "widths": [
    576
   ]
  },
  "/images/rio-verde-center/site-persp-4": {
-  "width": 576,
+  "width": 577,
   "height": 324,
   "widths": [
-   576
+   577
   ]
  },
  "/images/rio-verde-center/site-persp-5": {
-  "width": 576,
-  "height": 324,
+  "width": 577,
+  "height": 325,
   "widths": [
-   576
+   577
   ]
  },
  "/images/rio-verde-center/site-persp-6": {
@@ -343,22 +357,22 @@
   ]
  },
  "/images/rio-verde-center/site-persp-7": {
-  "width": 576,
+  "width": 575,
   "height": 324,
   "widths": [
-   576
+   575
   ]
  },
  "/images/rio-verde-center/site-persp-8": {
-  "width": 576,
+  "width": 574,
   "height": 324,
   "widths": [
-   576
+   574
   ]
  },
  "/images/rio-verde-center/site-persp-9": {
   "width": 576,
-  "height": 324,
+  "height": 325,
   "widths": [
    576
   ]

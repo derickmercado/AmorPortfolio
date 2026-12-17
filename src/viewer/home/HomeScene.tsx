@@ -129,12 +129,12 @@ export default function HomeScene({ index, onReady, onGlb }: { index: number; on
       className="home__canvas"
       shadows
       dpr={quality === 'high' ? [1, 1.75] : [1, 1.5]}
-      camera={{ fov: 38, near: 0.5, far: 2000 }}
+      camera={{ fov: 38, near: 0.5, far: 6000 }}
       gl={{ antialias: true, powerPreference: 'high-performance', toneMappingExposure: 0.95 }}
       onCreated={() => requestAnimationFrame(() => requestAnimationFrame(onReady))}
       aria-hidden="true"
     >
-      <Atmosphere quality={quality} />
+      <Atmosphere quality={quality} skyDistance={40000} />
       <SunLight centre={add(site.shadow.centre, site.offset)} extent={site.shadow.extent} quality={quality} />
       <mesh rotation-x={-Math.PI / 2} position={[SPACING * 1.5, -0.05, 0]} receiveShadow>
         <planeGeometry args={[SPACING * 6, 4000]} />
