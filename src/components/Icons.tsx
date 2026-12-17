@@ -23,3 +23,6 @@ export const Steps = () => <svg {...base}><rect x="3.5" y="14" width="5" height=
 export const Explode = () => <svg {...base}><rect x="8" y="8" width="8" height="8" /><path d="M4 4l2.5 2.5M20 4l-2.5 2.5M4 20l2.5-2.5M20 20l-2.5-2.5" /></svg>;
 export const Track = () => <svg {...base}><path d="M7 21L10 3M17 21L14 3M8.5 16h7M9.2 11h5.6M9.8 6.5h4.4" /></svg>;
 export const Stop = () => <svg {...base}><rect x="6.5" y="6.5" width="11" height="11" /></svg>;
+export const Film = () => <svg {...base}><rect x="3" y="7" width="12.5" height="10" rx="1" /><path d="M15.5 10.5l5-3v9l-5-3z" /></svg>;
+export const Prev = () => <svg {...base}><path d="M17 6l-8 6 8 6zM6.5 6v12" /></svg>;
+export const Next = () => <svg {...base}><path d="M7 6l8 6-8 6zM17.5 6v12" /></svg>;

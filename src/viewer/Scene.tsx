@@ -21,6 +21,8 @@ interface SceneProps {
   active: boolean;
   touchOnly: boolean;
   autoOrbit: boolean;
+  /** Camera driven by a ride or walkthrough: keep the orbit controls off. */
+  locked?: boolean;
   quality: Quality;
   feature?: number;
   onControls: (c: OrbitControlsImpl) => void;
@@ -82,9 +84,9 @@ export function Scene(props: SceneProps) {
     const c = controls.current;
     if (!c) return;
     c.enableZoom = active;
-    c.enabled = active || !touchOnly;
+    c.enabled = !props.locked && (active || !touchOnly);
     gl.domElement.style.touchAction = active ? 'none' : 'pan-y';
-  }, [active, touchOnly, gl]);
+  }, [active, touchOnly, gl, props.locked]);
 
   // Fog follows the viewing distance so large sites and close-ups both read clearly.
   const scene = useThree((s) => s.scene);

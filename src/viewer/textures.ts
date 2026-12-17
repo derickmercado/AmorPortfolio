@@ -155,3 +155,61 @@ export function signTexture(text: string) {
   cache.set(k, t);
   return t;
 }
+
+/** Large-format floor tiles with fine grout: `n` × `n` tiles per texture (interiors p.14, roof deck p.15). */
+export const tiles = (repeat: [number, number], hue: number, sat: number, light: number, n = 4) => make(`tiles-${hue}-${sat}-${light}-${n}`, 512, (g, s) => {
+  const r = rand(21 + hue);
+  const w = s / n;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      g.fillStyle = `hsl(${hue}, ${sat}%, ${light - 1.5 + r() * 3}%)`;
+      g.fillRect(x * w, y * w, w, w);
+      for (let k = 0; k < 6; k++) { // faint veining
+        g.strokeStyle = `rgba(120,105,90,${0.04 + r() * 0.05})`;
+        g.lineWidth = 1 + r() * 2;
+        g.beginPath(); g.moveTo(x * w + r() * w, y * w); g.bezierCurveTo(x * w + r() * w, y * w + w * 0.4, x * w + r() * w, y * w + w * 0.6, x * w + r() * w, y * w + w); g.stroke();
+      }
+      g.fillStyle = 'rgba(90,80,70,0.35)';
+      g.fillRect(x * w, y * w, w, 1.5);
+      g.fillRect(x * w, y * w, 1.5, w);
+    }
+  }
+  noise(g, s, 0.04, 22, 2);
+}, repeat);
+
+/** Planted green wall: dense leaves in mixed greens (reception render p.14). */
+export const greenWall = (repeat: [number, number]) => make('greenwall', 512, (g, s) => {
+  const r = rand(31);
+  g.fillStyle = '#2f4a22';
+  g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = `hsl(${85 + r() * 40}, ${35 + r() * 30}%, ${22 + r() * 30}%)`;
+    const x = r() * s, y = r() * s, rr = 4 + r() * 9, a = r() * Math.PI;
+    g.beginPath(); g.ellipse(x, y, rr, rr * 0.45, a, 0, Math.PI * 2); g.fill();
+    // wrap leaves at the edges so the texture tiles
+    if (x < 14) { g.beginPath(); g.ellipse(x + s, y, rr, rr * 0.45, a, 0, Math.PI * 2); g.fill(); }
+    if (y < 14) { g.beginPath(); g.ellipse(x, y + s, rr, rr * 0.45, a, 0, Math.PI * 2); g.fill(); }
+  }
+}, repeat);
+
+/** Abstract map-style exhibition panel: coloured ground with street lines and a title band (exhibition render p.14). */
+export const posterTexture = (seed: number, bg: string, ink: string) => make(`poster-${seed}-${bg}`, 256, (g, s) => {
+  const r = rand(seed);
+  g.fillStyle = bg;
+  g.fillRect(0, 0, s, s);
+  g.strokeStyle = ink;
+  for (let i = 0; i < 26; i++) { // streets
+    g.lineWidth = 0.6 + r() * 2.4;
+    g.globalAlpha = 0.35 + r() * 0.5;
+    g.beginPath();
+    const x = r() * s, y = r() * s, a = r() * Math.PI;
+    g.moveTo(x - Math.cos(a) * s, y - Math.sin(a) * s);
+    g.quadraticCurveTo(x + (r() - 0.5) * 60, y + (r() - 0.5) * 60, x + Math.cos(a) * s, y + Math.sin(a) * s);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = ink;
+  g.beginPath(); g.ellipse(s * (0.35 + r() * 0.3), s * (0.35 + r() * 0.2), s * 0.12, s * 0.09, r(), 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.9)';
+  g.fillRect(s * 0.12, s * 0.8, s * 0.76, s * 0.08);
+}, [1, 1]);

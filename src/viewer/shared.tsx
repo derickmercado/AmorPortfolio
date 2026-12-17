@@ -60,7 +60,7 @@ export function Tree({ position, scale = 1, variant = 0 }: { position: Vec3; sca
 export function Shrub({ position, r = 0.5, variant = 0 }: { position: Vec3; r?: number; variant?: number }) {
   const { leaves } = plantMaterials();
   return (
-    <mesh position={[position[0], r * 0.7, position[2]]} scale={[1, 0.75, 1]} material={leaves[variant % 2]} castShadow receiveShadow>
+    <mesh position={[position[0], position[1] + r * 0.7, position[2]]} scale={[1, 0.75, 1]} material={leaves[variant % 2]} castShadow receiveShadow>
       <icosahedronGeometry args={[r, 1]} />
     </mesh>
   );

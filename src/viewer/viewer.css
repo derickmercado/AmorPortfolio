@@ -127,6 +127,27 @@
   .viewer__exit { position: absolute; right: 0; top: 6.4rem; }
 }
 
+/* walkthrough caption and controls */
+.viewer-tour {
+  display: flex; align-items: center; gap: 0.9rem; max-width: min(36rem, 100%); padding: 0.6rem 0.6rem 0.6rem 1rem;
+  border-radius: 0.6rem; background: rgba(255, 255, 255, 0.94); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+}
+.viewer-tour__text { min-width: 0; }
+.viewer-tour__count { margin: 0; font-size: 0.65rem; letter-spacing: var(--track-mid); text-transform: uppercase; color: var(--tan-text); font-variant-numeric: tabular-nums; }
+.viewer-tour__label { margin: 0.15rem 0 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 500; }
+.viewer-tour__source { margin: 0.15rem 0 0; font-size: 0.72rem; color: var(--ink-soft); }
+.viewer-tour__controls { display: flex; gap: 0.3rem; margin-left: auto; flex: none; }
+.viewer-tour-list { list-style: none; margin: 0.8rem 0 0; padding: 0; display: grid; gap: 0.1rem; counter-reset: shot; }
+.viewer-tour-list button {
+  width: 100%; text-align: left; background: none; border: 0; padding: 0.45rem 0; border-bottom: 1px solid var(--line);
+  cursor: pointer; font-size: 0.8rem; min-height: 2.25rem;
+}
+.viewer-tour-list button::before { counter-increment: shot; content: counter(shot, decimal-leading-zero) '  '; color: var(--tan-text); font-variant-numeric: tabular-nums; }
+.viewer-tour-list button:hover { color: var(--tan-text); }
+@media (max-width: 600px) {
+  .viewer-tour { position: absolute; left: 0; right: 0; bottom: 3.6rem; max-width: none; }
+}
+
 .viewer__study {
   margin: 0; padding: 0.55rem 0.9rem; border-radius: 0.5rem; background: var(--tan-text); color: #fff;
   font-size: 0.68rem; letter-spacing: var(--track-mid); text-transform: uppercase; font-weight: 500;
@@ -148,3 +169,4 @@
 .hotspot { width: 2.75rem; height: 2.75rem; }
 .hotspot:focus-visible { outline: 2px solid #fff; outline-offset: 0; border-radius: 50%; box-shadow: 0 0 0 4px var(--ink); }
 @media (max-width: 600px) { .tool { width: 2.75rem; height: 2.75rem; } .viewer__toolbar { flex-wrap: wrap; } }
+.tool:disabled { opacity: 0.4; cursor: default; }

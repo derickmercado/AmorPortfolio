@@ -52,6 +52,17 @@ export type FeatureDef =
   | { kind: 'modules'; label: string; view: string; note: string }
   | { kind: 'ride'; label: string; path: Vec3[]; duration: number; stops: { label: string; t: number }[]; note: string };
 
+/** One clip of the walkthrough: the camera drifts slowly from `from` to `to`; clips cut from one to the next. */
+export interface TourShot {
+  id: string;
+  label: string;
+  /** Where the place is shown in her portfolio. */
+  source: string;
+  from: { position: Vec3; target: Vec3 };
+  to: { position: Vec3; target: Vec3 };
+  seconds?: number;
+}
+
 export interface ViewerConfig {
   slug: string;
   /** Drop a GLB here to replace the simplified massing model. */
@@ -68,6 +79,8 @@ export interface ViewerConfig {
   minDistance: number;
   maxDistance: number;
   feature?: FeatureDef;
+  /** Slow walkthrough of the building's corners and rooms. */
+  tour?: { label: string; note: string; shots: TourShot[] };
   Massing: ComponentType<ModelProps>;
   /** Ground, roads and planting around the model. */
   Site: ComponentType<{ quality: 'high' | 'low'; finish?: string }>;

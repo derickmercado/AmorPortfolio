@@ -10,10 +10,10 @@ import type { ViewerConfig } from './types';
 import { Scene, type Quality } from './Scene';
 import { Picture } from '../components/Picture';
 import { ZoomViewer } from '../components/ZoomViewer';
-import { Close, Cube, Exit, Explode, Info, Minus, Pause, Play, Plus, Sheets, Slice, Steps, Stop, Swatch, Track } from '../components/Icons';
+import { Close, Cube, Exit, Explode, Film, Info, Minus, Next, Pause, Play, Plus, Prev, Sheets, Slice, Steps, Stop, Swatch, Track } from '../components/Icons';
 import './viewer.css';
 
-type PanelId = 'views' | 'section' | 'materials' | 'drawings' | 'info' | 'feature';
+type PanelId = 'views' | 'section' | 'materials' | 'drawings' | 'info' | 'feature' | 'tour';
 
 interface Props {
   project: Project;
@@ -145,6 +145,61 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
   };
   useEffect(() => () => { rideTween.current?.kill(); }, []);
 
+  /* ------------------------------------------- walkthrough (Rio Verde) */
+  // A sequence of slow camera drifts through the building, cutting from one corner to the next.
+  const tour = glb ? undefined : config.tour;
+  const [tourAt, setTourAt] = useState<number | null>(null);
+  const [tourPlaying, setTourPlaying] = useState(false);
+  const tourTween = useRef<gsap.core.Tween | null>(null);
+  const goShot = (i: number, play: boolean) => {
+    const c = controls.current;
+    if (!c || !tour) return;
+    const shot = tour.shots[i];
+    tourTween.current?.kill();
+    gsap.killTweensOf([c.object.position, c.target]);
+    c.enabled = false;
+    const cam = c.object;
+    const mix = (a: number[], b: number[], t: number) => a.map((v, k) => v + (b[k] - v) * t) as [number, number, number];
+    const place = (t: number) => {
+      cam.position.set(...mix(shot.from.position, shot.to.position, t));
+      c.target.set(...mix(shot.from.target, shot.to.target, t));
+      cam.lookAt(c.target);
+    };
+    setTourAt(i);
+    setPanel(null);
+    if (reducedMotion()) { place(1); setTourPlaying(false); return; }
+    const s = { t: 0 };
+    place(0);
+    setTourPlaying(play);
+    tourTween.current = gsap.to(s, {
+      t: 1, duration: shot.seconds ?? 7, ease: 'sine.inOut', onUpdate: () => place(s.t),
+      onComplete: () => { if (i + 1 < tour.shots.length) goShot(i + 1, true); else setTourPlaying(false); },
+    });
+    if (!play) tourTween.current.pause();
+  };
+  const startTour = (i = 0) => {
+    if (feature?.kind === 'steps') setFeatureValue(steps.length - 1);
+    setInteracting(true);
+    goShot(i, true);
+  };
+  const toggleTourPlay = () => {
+    const t = tourTween.current;
+    if (!t || tourAt === null) return;
+    if (t.progress() >= 1) { goShot(tourAt + 1 < (tour?.shots.length ?? 0) ? tourAt + 1 : 0, true); return; }
+    t.paused(tourPlaying);
+    setTourPlaying(!tourPlaying);
+  };
+  const stopTour = useCallback(() => {
+    tourTween.current?.kill();
+    tourTween.current = null;
+    setTourAt(null);
+    setTourPlaying(false);
+    if (controls.current) controls.current.enabled = true;
+    flyTo(config.defaultView);
+  }, [flyTo, config.defaultView]);
+  useEffect(() => () => { tourTween.current?.kill(); }, []);
+  const touring = tourAt !== null;
+
   /** Keyboard orbit while the viewer is active: arrows rotate, +/- zoom. */
   const orbitBy = (dAzimuth: number, dPolar: number) => {
     const c = controls.current;
@@ -158,6 +213,11 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
     c.update();
   };
   const onViewerKey = (e: React.KeyboardEvent) => {
+    if (touring && tour) {
+      if (e.key === 'ArrowRight' && tourAt! + 1 < tour.shots.length) { goShot(tourAt! + 1, tourPlaying); e.preventDefault(); }
+      if (e.key === 'ArrowLeft' && tourAt! > 0) { goShot(tourAt! - 1, tourPlaying); e.preventDefault(); }
+      return;
+    }
     if (!active || riding || zoom) return;
     if ((e.target as HTMLElement).closest('input, .viewer-panel')) return;
     const step = 0.12;
@@ -192,14 +252,15 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || zoom) return;
-      if (riding) stopRide();
+      if (touring) stopTour();
+      else if (riding) stopRide();
       else if (panel) setPanel(null);
       else if (active) setActive(false);
     };
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
-  }, [active, panel, zoom, riding, stopRide]);
+  }, [active, panel, zoom, riding, stopRide, touring, stopTour]);
 
   // Opened with the keyboard: the button that opened it is gone, so take focus.
   useEffect(() => {
@@ -226,6 +287,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
     ...(finishes.length > 1 ? [{ id: 'materials' as const, label: 'Materials and clay mode', icon: <Swatch /> }] : []),
     ...(drawings.length ? [{ id: 'drawings' as const, label: 'Drawings', icon: <Sheets /> }] : []),
     ...(config.infoPoints.length ? [{ id: 'info' as const, label: 'Information points', icon: <Info /> }] : []),
+    ...(tour ? [{ id: 'tour' as const, label: tour.label, icon: <Film /> }] : []),
     ...(feature && (!glb || feature.kind === 'ride') ? [{ id: 'feature' as const, label: feature.label, icon: feature.kind === 'steps' ? <Steps /> : feature.kind === 'modules' ? <Explode /> : <Track /> }] : []),
   ];
 
@@ -244,7 +306,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
         shadows
         dpr={quality === 'high' ? [1, 2] : [1, 1.5]}
         frameloop={visible ? 'always' : 'never'}
-        camera={{ fov: window.innerWidth < window.innerHeight ? 50 : 38, near: 0.5, far: 600 }}
+        camera={{ fov: window.innerWidth < window.innerHeight ? 50 : 38, near: 0.2, far: 600 }}
         gl={{ antialias: true, powerPreference: 'high-performance', toneMappingExposure: 0.95 }}
         onCreated={() => setReady(true)}
       >
@@ -258,7 +320,8 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
           onSelectInfo={(id) => { setSelectedInfo(id); setPanel(null); }}
           active={active}
           touchOnly={touchOnly}
-          autoOrbit={orbitOn && !interacting && !active && !cut && !riding}
+          autoOrbit={orbitOn && !interacting && !active && !cut && !riding && !touring}
+          locked={riding || touring}
           feature={featureValue}
           quality={quality}
           onControls={onControls}
@@ -300,12 +363,17 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
             {orbitOn ? <Pause /> : <Play />}
           </button>
         </div>
+        {touring && (
+          <button className="viewer__exit" onClick={stopTour}>
+            <Stop /> End walkthrough <span className="viewer__kbd">Esc</span>
+          </button>
+        )}
         {riding && (
           <button className="viewer__exit" onClick={() => stopRide()}>
             <Stop /> Stop ride <span className="viewer__kbd">Esc</span>
           </button>
         )}
-        {active && !riding && (
+        {active && !riding && !touring && (
           <button className="viewer__exit" onClick={() => setActive(false)}>
             <Exit /> Exit 3D <span className="viewer__kbd">Esc</span>
           </button>
@@ -437,6 +505,21 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
         </div>
       )}
 
+      {panel === 'tour' && tour && (
+        <div className="viewer-panel" id="viewer-panel-tour" role="group" aria-label={tour.label}>
+          <p className="viewer-panel__title">{tour.label}</p>
+          {!reducedMotion() && (
+            <button className="btn btn--solid viewer-panel__cta" onClick={() => startTour(0)}><Play /> Start walkthrough</button>
+          )}
+          <ul className="viewer-tour-list">
+            {tour.shots.map((s, i) => (
+              <li key={s.id}><button onClick={() => { setInteracting(true); goShot(i, false); }}>{s.label}</button></li>
+            ))}
+          </ul>
+          <p className="viewer-panel__note">{tour.note}</p>
+        </div>
+      )}
+
       {panel === 'info' && (
         <div className="viewer-panel" id="viewer-panel-info" role="group" aria-label="Information points">
           <p className="viewer-panel__title">Information points</p>
@@ -472,10 +555,26 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
             <p>{config.massingNote} It is not her finished design; her own render and drawings are on this page.</p>
           </details>
         )}
+        {touring && tour && (
+          <div className="viewer-tour" role="group" aria-label="Walkthrough">
+            <div className="viewer-tour__text" aria-live="polite">
+              <p className="viewer-tour__count">{String(tourAt! + 1).padStart(2, '0')} / {String(tour.shots.length).padStart(2, '0')}</p>
+              <p className="viewer-tour__label">{tour.shots[tourAt!].label}</p>
+              <p className="viewer-tour__source">{tour.shots[tourAt!].source}</p>
+            </div>
+            <div className="viewer-tour__controls">
+              <button className="tool" onClick={() => goShot(tourAt! - 1, tourPlaying)} disabled={tourAt === 0} aria-label="Previous place"><Prev /></button>
+              {!reducedMotion() && (
+                <button className="tool" onClick={toggleTourPlay} aria-label={tourPlaying ? 'Pause walkthrough' : 'Play walkthrough'}>{tourPlaying ? <Pause /> : <Play />}</button>
+              )}
+              <button className="tool" onClick={() => goShot(tourAt! + 1, tourPlaying)} disabled={tourAt === tour.shots.length - 1} aria-label="Next place"><Next /></button>
+            </div>
+          </div>
+        )}
         {!currentFinish.original && (
           <p className="viewer__study" role="status">Material study · not part of her design</p>
         )}
-        {active ? (
+        {touring ? null : active ? (
           <div className="viewer__zoom" role="group" aria-label="Zoom">
             <span className="viewer__keys" aria-hidden="true">Arrow keys rotate · + / − zoom</span>
             <button className="tool" onClick={() => dolly(0.8)} aria-label="Zoom in"><Plus /></button>
