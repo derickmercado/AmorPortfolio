@@ -133,3 +133,24 @@ export function TallTree({ position, trunk = 8, crown = 1.9, variant = 0 }: { po
     </group>
   );
 }
+
+let fullLeaves: MeshStandardMaterial[] | null = null;
+/** Fuller, smooth-shaded tree for the realistic look: layered crown in varied greens. */
+export function LushTree({ position, scale = 1, variant = 0 }: { position: Vec3; scale?: number; variant?: number }) {
+  fullLeaves ??= ['#4f7a35', '#5f8a3c', '#6e9846', '#46703a'].map((c) => new MeshStandardMaterial({ color: c, roughness: 0.9 }));
+  const { bark } = plantMaterials();
+  const r = seeded(variant * 97 + 13);
+  const blobs = useMemo(() => Array.from({ length: 9 }, () => [(r() - 0.5) * 2.6, 3.1 + r() * 2.2, (r() - 0.5) * 2.6, 0.9 + r() * 0.8] as const), []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <group position={position} scale={scale} rotation-y={variant}>
+      <mesh position={[0, 1.6, 0]} material={bark} castShadow>
+        <cylinderGeometry args={[0.1, 0.2, 3.2, 8]} />
+      </mesh>
+      {blobs.map(([dx, dy, dz, rr], k) => (
+        <mesh key={k} position={[dx, dy, dz]} material={fullLeaves![(variant + k) % 4]} castShadow receiveShadow>
+          <icosahedronGeometry args={[rr, 2]} />
+        </mesh>
+      ))}
+    </group>
+  );
+}

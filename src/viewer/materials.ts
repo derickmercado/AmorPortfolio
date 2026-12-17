@@ -1,10 +1,12 @@
-import { DoubleSide, MeshStandardMaterial, type Plane } from 'three';
+import { DoubleSide, MeshStandardMaterial, type Plane, type Texture } from 'three';
 
 export interface Look {
   color: string;
   roughness?: number;
   metalness?: number;
   opacity?: number;
+  map?: Texture;
+  envMapIntensity?: number;
 }
 
 /**
@@ -21,6 +23,8 @@ export function massingMaterial(look: Look, clippingPlanes: Plane[]) {
     side: DoubleSide,
     clippingPlanes,
     clipShadows: true,
+    map: look.map ?? null,
+    envMapIntensity: look.envMapIntensity ?? 1,
   });
   if (!m.transparent) {
     m.onBeforeCompile = (shader) => {

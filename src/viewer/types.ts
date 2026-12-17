@@ -70,6 +70,8 @@ export interface ViewerConfig {
   feature?: FeatureDef;
   Massing: ComponentType<ModelProps>;
   /** Ground, roads and planting around the model. */
-  Site: ComponentType<{ quality: 'high' | 'low' }>;
+  Site: ComponentType<{ quality: 'high' | 'low'; finish?: string }>;
+  /** Finish shown first (default: white clay). */
+  defaultFinish?: string;
   massingNote: string;
 }

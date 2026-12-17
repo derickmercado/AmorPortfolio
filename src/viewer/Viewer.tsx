@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { useProgress } from '@react-three/drei';
+import { EffectComposer, N8AO } from '@react-three/postprocessing';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { CatmullRomCurve3, Plane, Spherical, Vector3 } from 'three';
 import gsap from 'gsap';
@@ -38,7 +39,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
   const [active, setActive] = useState(false);
   const [visible, setVisible] = useState(true);
   const [panel, setPanel] = useState<PanelId | null>(null);
-  const [finish, setFinish] = useState(glb ? 'original' : 'clay');
+  const [finish, setFinish] = useState(glb ? 'original' : config.defaultFinish ?? 'clay');
   // A real model keeps its own materials; the massing studies only apply to the simplified model.
   const finishes = useMemo(() => (glb
     ? [{ id: 'original', label: 'Model materials', original: true }, { id: 'clay', label: 'White clay', original: true, note: 'Every surface in neutral white.' }]
@@ -262,6 +263,12 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
           quality={quality}
           onControls={onControls}
         />
+        {/* soft contact shading for the realistic finish, on capable devices only */}
+        {finish !== 'clay' && quality === 'high' && !cut && (
+          <EffectComposer multisampling={4}>
+            <N8AO aoRadius={1.6} distanceFalloff={0.6} intensity={2.2} quality="medium" halfRes />
+          </EffectComposer>
+        )}
       </Canvas>
       {!ready && <div className="viewer__loading" role="status">Loading 3D model…</div>}
       <Loader />

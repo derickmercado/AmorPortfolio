@@ -17,7 +17,11 @@ export const rioViewer: ViewerConfig = {
     { id: 'steps', label: 'Massing', position: [62, 34, 24], target: [27, 2, -19] },
   ],
   sections: [],
-  finishes: [{ id: 'clay', label: 'White clay', original: true }],
+  finishes: [
+    { id: 'original', label: 'As rendered', original: true, note: 'Materials and setting approximated from her renders (pp. 5, 10, 13–15): timber cladding, black-framed glazing, terracotta canopies with timber soffits, stone roof deck, painted walkway.' },
+    { id: 'clay', label: 'White clay', original: true, note: 'Neutral massing, no materials.' },
+  ],
+  defaultFinish: 'original',
   infoPoints: [
     { id: 'admin', position: [admin.x - 3, 5.2, admin.z], title: 'Administrative Office', source: 'Proposed Visitor’s Center Floor Plan, p.11' },
     { id: 'reception', position: [lobby.x, 5.0, lobby.z], title: 'Reception/Information Desk', source: 'Proposed Visitor’s Center Floor Plan, p.11' },
