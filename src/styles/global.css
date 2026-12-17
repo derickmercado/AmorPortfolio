@@ -1,0 +1,94 @@
+:root {
+  --ink: #333333;          /* PDF body grey */
+  --ink-soft: #5c5c5c;
+  --paper: #ffffff;
+  --line: #e7e2dc;
+  --tan: #b8aa9c;          /* sampled from the PDF rules; decorative use only */
+  --tan-text: #7a6a5b;     /* darker tan for text, 5.3:1 on white */
+  --tan-wash: #f6f3ef;
+  --font: 'DM Sans Variable', 'DM Sans', system-ui, sans-serif;
+  --track-wide: 0.42em;
+  --track-mid: 0.22em;
+  --gutter: clamp(1.25rem, 5vw, 5rem);
+  --measure: 68ch;
+  --header-h: 4.25rem;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 1rem); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--ink);
+  background: var(--paper);
+  font-optical-sizing: auto;
+}
+
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+h1, h2, h3, h4 { margin: 0; font-weight: 400; line-height: 1.2; }
+p { margin: 0 0 1.1em; }
+
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.skip-link {
+  position: fixed; left: 1rem; top: -4rem; z-index: 100; padding: 0.6rem 1rem;
+  background: var(--ink); color: #fff; text-decoration: none; transition: top 0.2s;
+}
+.skip-link:focus { top: 1rem; }
+
+/* Wide letter-spaced headings, as in the PDF */
+.eyebrow {
+  font-size: 0.75rem; letter-spacing: var(--track-mid); text-transform: uppercase;
+  color: var(--tan-text); font-weight: 500;
+}
+.heading-xl, .heading-lg, .heading-md {
+  text-transform: uppercase; letter-spacing: var(--track-wide); font-weight: 400;
+  /* letter-spacing adds trailing space; pull it back so text stays optically aligned */
+  margin-right: calc(-1 * var(--track-wide));
+}
+.heading-xl { font-size: clamp(2rem, 5.5vw, 4.5rem); line-height: 1.15; }
+.heading-lg { font-size: clamp(1.35rem, 2.6vw, 2.1rem); }
+.heading-md { font-size: clamp(0.95rem, 1.4vw, 1.1rem); letter-spacing: var(--track-mid); margin-right: calc(-1 * var(--track-mid)); font-weight: 500; }
+
+.rule { display: block; height: 2px; background: var(--tan); border: 0; width: 100%; margin: 0; }
+.rule--short { width: min(16rem, 40%); }
+
+.container { width: 100%; max-width: 88rem; margin: 0 auto; padding: 0 var(--gutter); }
+.prose { max-width: var(--measure); }
+.prose p { letter-spacing: 0.01em; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 0.75rem; min-height: 3rem; padding: 0.8rem 1.6rem;
+  border: 1px solid currentColor; background: transparent; text-decoration: none; cursor: pointer;
+  text-transform: uppercase; letter-spacing: var(--track-mid); font-size: 0.8rem; font-weight: 500;
+  transition: background 0.25s var(--ease), color 0.25s var(--ease);
+}
+.btn:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+.btn--solid { background: var(--ink); color: #fff; border-color: var(--ink); }
+.btn--solid:hover { background: #000; }
+.btn--light { color: #fff; }
+.btn--light:hover { background: #fff; color: var(--ink); border-color: #fff; }
+
+.icon-btn {
+  display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%;
+  border: 1px solid currentColor; background: transparent; cursor: pointer;
+  transition: background 0.25s var(--ease), color 0.25s var(--ease);
+}
+.icon-btn svg { width: 1.1rem; height: 1.1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

@@ -1,0 +1,9 @@
+node_modules
+dist
+work
+*.tsbuildinfo
+# Not published: the original PDF contains her phone number; the reference
+# recording is a third-party site and over GitHub's 100 MB file limit.
+source/portfolio.pdf
+reference/
+.claude/

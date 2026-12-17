@@ -1,0 +1,489 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Canvas } from '@react-three/fiber';
+import { useProgress } from '@react-three/drei';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { CatmullRomCurve3, Plane, Spherical, Vector3 } from 'three';
+import gsap from 'gsap';
+import type { Project, PortfolioImage } from '../content/types';
+import type { ViewerConfig } from './types';
+import { Scene, type Quality } from './Scene';
+import { Picture } from '../components/Picture';
+import { ZoomViewer } from '../components/ZoomViewer';
+import { Close, Cube, Exit, Explode, Info, Minus, Pause, Play, Plus, Sheets, Slice, Steps, Stop, Swatch, Track } from '../components/Icons';
+import './viewer.css';
+
+type PanelId = 'views' | 'section' | 'materials' | 'drawings' | 'info' | 'feature';
+
+interface Props {
+  project: Project;
+  config: ViewerConfig;
+  glb: boolean;
+  /** Rendered next to the toolbar, e.g. the Render / 3D switch. */
+  extraControls?: ReactNode;
+}
+
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const coarse = () => window.matchMedia('(pointer: coarse)').matches;
+
+function Loader() {
+  const { active, progress } = useProgress();
+  if (!active) return null;
+  return <div className="viewer__loading" role="status">Loading 3D model… {Math.round(progress)}%</div>;
+}
+
+export default function Viewer({ project, config, glb, extraControls }: Props) {
+  const root = useRef<HTMLDivElement>(null);
+  const controls = useRef<OrbitControlsImpl | null>(null);
+  const [ready, setReady] = useState(false);
+  const [active, setActive] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const [panel, setPanel] = useState<PanelId | null>(null);
+  const [finish, setFinish] = useState(glb ? 'original' : 'clay');
+  // A real model keeps its own materials; the massing studies only apply to the simplified model.
+  const finishes = useMemo(() => (glb
+    ? [{ id: 'original', label: 'Model materials', original: true }, { id: 'clay', label: 'White clay', original: true, note: 'Every surface in neutral white.' }]
+    : config.finishes), [glb, config.finishes]);
+  const [view, setView] = useState(config.defaultView);
+  const [cut, setCut] = useState<{ mode: string; value: number } | null>(null);
+  const [showInfo, setShowInfo] = useState(false);
+  const [selectedInfo, setSelectedInfo] = useState<string | null>(null);
+  const [orbitOn, setOrbitOn] = useState(() => !reducedMotion());
+  const [interacting, setInteracting] = useState(false);
+  const [zoom, setZoom] = useState<{ items: PortfolioImage[]; index: number } | null>(null);
+  const feature = config.feature;
+  const steps = project.feature.type === 'massing-steps' ? project.feature.steps : [];
+  const [featureValue, setFeatureValue] = useState(() => (feature?.kind === 'steps' ? steps.length - 1 : 0));
+  const [riding, setRiding] = useState(false);
+  const rideTween = useRef<gsap.core.Tween | null>(null);
+  const touchOnly = useMemo(coarse, []);
+  const quality: Quality = useMemo(() => (coarse() || window.innerWidth < 768 ? 'low' : 'high'), []);
+
+  /* ---------------------------------------------------- section plane */
+  const plane = useMemo(() => new Plane(new Vector3(0, 0, -1), 0), []);
+  const none = useMemo<Plane[]>(() => [], []);
+  const withCut = useMemo(() => [plane], [plane]);
+  const mode = config.sections.find((s) => s.id === cut?.mode);
+  if (mode && cut) {
+    const n = { x: [-1, 0, 0], y: [0, -1, 0], z: [0, 0, -1] }[mode.axis] as [number, number, number];
+    plane.normal.set(...n);
+    plane.constant = cut.value; // keeps everything on the near side of `value`
+  }
+
+  /* ---------------------------------------------------------- camera */
+  /** Views are framed for landscape; back the camera off on portrait screens. */
+  const framed = useCallback((pos: [number, number, number], target: [number, number, number]) => {
+    const el = root.current;
+    const aspect = el ? el.clientWidth / Math.max(1, el.clientHeight) : 1.6;
+    // portrait screens also get a wider lens (fov 50 instead of 38), which covers ~35% more
+    const lens = window.innerWidth < window.innerHeight ? Math.tan((19 * Math.PI) / 180) / Math.tan((25 * Math.PI) / 180) : 1;
+    const k = aspect >= 1.3 ? 1 : Math.max(1, Math.min(2.4, Math.pow(1.3 / aspect, 0.85)) * lens);
+    return pos.map((p, i) => target[i] + (p - target[i]) * k) as [number, number, number];
+  }, []);
+
+  const flyTo = useCallback((id: string) => {
+    const c = controls.current;
+    const v = config.views.find((x) => x.id === id);
+    if (!c || !v) return;
+    const cam = c.object;
+    const d = reducedMotion() ? 0 : 1.4;
+    const [px, py, pz] = framed(v.position, v.target);
+    gsap.killTweensOf([cam.position, c.target]);
+    gsap.to(cam.position, { x: px, y: py, z: pz, duration: d, ease: 'power2.inOut', onUpdate: () => c.update() });
+    gsap.to(c.target, { x: v.target[0], y: v.target[1], z: v.target[2], duration: d, ease: 'power2.inOut' });
+    setView(id);
+  }, [config.views, framed]);
+
+  const dolly = (factor: number) => {
+    const c = controls.current;
+    if (!c) return;
+    const cam = c.object;
+    const dir = cam.position.clone().sub(c.target);
+    const len = Math.min(c.maxDistance, Math.max(c.minDistance, dir.length() * factor));
+    dir.setLength(len);
+    gsap.to(cam.position, { x: c.target.x + dir.x, y: c.target.y + dir.y, z: c.target.z + dir.z, duration: reducedMotion() ? 0 : 0.5, onUpdate: () => c.update() });
+  };
+
+  /* ------------------------------------------------- track ride (BGC) */
+  const rideCurve = useMemo(
+    () => (feature?.kind === 'ride' ? new CatmullRomCurve3(feature.path.map((p) => new Vector3(...p))) : null),
+    [feature],
+  );
+  const placeOnRide = useCallback((t: number) => {
+    const c = controls.current;
+    if (!c || !rideCurve) return;
+    const p = rideCurve.getPointAt(Math.min(1, Math.max(0, t)));
+    const q = rideCurve.getPointAt(Math.min(1, t + 0.06));
+    if (t >= 0.98) q.copy(p).add(rideCurve.getTangentAt(1).multiplyScalar(10));
+    c.object.position.copy(p);
+    c.target.copy(q);
+    c.object.lookAt(q);
+  }, [rideCurve]);
+  const stopRide = useCallback((restore = true) => {
+    rideTween.current?.kill();
+    rideTween.current = null;
+    setRiding(false);
+    if (controls.current) controls.current.enabled = true;
+    if (restore) flyTo(config.defaultView);
+  }, [flyTo, config.defaultView]);
+  const startRide = () => {
+    const c = controls.current;
+    if (!c || !rideCurve || feature?.kind !== 'ride') return;
+    gsap.killTweensOf([c.object.position, c.target]);
+    c.enabled = false;
+    setRiding(true);
+    setPanel(null);
+    const s = { t: 0 };
+    rideTween.current = gsap.to(s, { t: 1, duration: feature.duration, ease: 'sine.inOut', onUpdate: () => placeOnRide(s.t), onComplete: () => stopRide() });
+  };
+  const rideStop = (t: number) => {
+    const c = controls.current;
+    if (!c) return;
+    c.enabled = false;
+    setRiding(true);
+    placeOnRide(t);
+  };
+  useEffect(() => () => { rideTween.current?.kill(); }, []);
+
+  /** Keyboard orbit while the viewer is active: arrows rotate, +/- zoom. */
+  const orbitBy = (dAzimuth: number, dPolar: number) => {
+    const c = controls.current;
+    if (!c) return;
+    const offset = c.object.position.clone().sub(c.target);
+    const sph = new Spherical().setFromVector3(offset);
+    sph.theta += dAzimuth;
+    sph.phi = Math.min(c.maxPolarAngle, Math.max(0.15, sph.phi + dPolar));
+    offset.setFromSpherical(sph);
+    c.object.position.copy(c.target).add(offset);
+    c.update();
+  };
+  const onViewerKey = (e: React.KeyboardEvent) => {
+    if (!active || riding || zoom) return;
+    if ((e.target as HTMLElement).closest('input, .viewer-panel')) return;
+    const step = 0.12;
+    switch (e.key) {
+      case 'ArrowLeft': orbitBy(-step, 0); break;
+      case 'ArrowRight': orbitBy(step, 0); break;
+      case 'ArrowUp': orbitBy(0, -step * 0.6); break;
+      case 'ArrowDown': orbitBy(0, step * 0.6); break;
+      case '+': case '=': dolly(0.85); break;
+      case '-': case '_': dolly(1.18); break;
+      default: return;
+    }
+    setInteracting(true);
+    e.preventDefault();
+  };
+
+  const onControls = useCallback((c: OrbitControlsImpl) => {
+    controls.current = c;
+    const start = config.views.find((v) => v.id === config.defaultView)!;
+    c.object.position.set(...framed(start.position, start.target));
+    c.update();
+    let idle: number | undefined;
+    c.addEventListener('start', () => { setInteracting(true); window.clearTimeout(idle); });
+    c.addEventListener('end', () => { idle = window.setTimeout(() => setInteracting(false), 8000); });
+  }, [config, framed]);
+
+  /* ----------------------------------------- activation / scroll trap */
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      if (zoom) return;
+      if (root.current && !root.current.contains(e.target as Node)) setActive(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || zoom) return;
+      if (riding) stopRide();
+      else if (panel) setPanel(null);
+      else if (active) setActive(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [active, panel, zoom, riding, stopRide]);
+
+  // Opened with the keyboard: the button that opened it is gone, so take focus.
+  useEffect(() => {
+    if (document.activeElement === document.body) root.current?.focus({ preventScroll: true });
+  }, []);
+
+  // Pause rendering when the viewer is scrolled out of sight.
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.02 });
+    if (root.current) io.observe(root.current);
+    return () => io.disconnect();
+  }, []);
+
+  /* ---------------------------------------------------------- panels */
+  const toggle = (p: PanelId) => setPanel((cur) => (cur === p ? null : p));
+  const drawings = project.sections
+    .flatMap((s) => s.images)
+    .filter((i) => i.kind === 'drawing' || (i.kind === 'diagram' && project.sections.some((s) => s.id !== 'site' && s.images.includes(i))));
+  const info = config.infoPoints.find((p) => p.id === selectedInfo);
+  const currentFinish = finishes.find((f) => f.id === finish) ?? finishes[0];
+  const tools: { id: PanelId; label: string; icon: ReactNode }[] = [
+    { id: 'views', label: 'Preset views', icon: <Cube /> },
+    ...(project.tools.includes('section') && config.sections.length ? [{ id: 'section' as const, label: 'Section cut', icon: <Slice /> }] : []),
+    ...(finishes.length > 1 ? [{ id: 'materials' as const, label: 'Materials and clay mode', icon: <Swatch /> }] : []),
+    ...(drawings.length ? [{ id: 'drawings' as const, label: 'Drawings', icon: <Sheets /> }] : []),
+    ...(config.infoPoints.length ? [{ id: 'info' as const, label: 'Information points', icon: <Info /> }] : []),
+    ...(feature && (!glb || feature.kind === 'ride') ? [{ id: 'feature' as const, label: feature.label, icon: feature.kind === 'steps' ? <Steps /> : feature.kind === 'modules' ? <Explode /> : <Track /> }] : []),
+  ];
+
+  return (
+    <div
+      ref={root}
+      className={`viewer${active ? ' is-active' : ''}`}
+      tabIndex={-1}
+      onKeyDown={onViewerKey}
+      onPointerDown={(e) => { if ((e.target as HTMLElement).tagName === 'CANVAS') setActive(true); }}
+      role="region"
+      aria-label={`3D ${glb ? 'model' : 'simplified massing model'} of ${project.title}`}
+    >
+      <Canvas
+        className="viewer__canvas"
+        shadows
+        dpr={quality === 'high' ? [1, 2] : [1, 1.5]}
+        frameloop={visible ? 'always' : 'never'}
+        camera={{ fov: window.innerWidth < window.innerHeight ? 50 : 38, near: 0.5, far: 600 }}
+        gl={{ antialias: true, powerPreference: 'high-performance', toneMappingExposure: 0.95 }}
+        onCreated={() => setReady(true)}
+      >
+        <Scene
+          config={config}
+          finish={finish}
+          clippingPlanes={cut ? withCut : none}
+          glb={glb}
+          showInfo={showInfo}
+          selectedInfo={selectedInfo}
+          onSelectInfo={(id) => { setSelectedInfo(id); setPanel(null); }}
+          active={active}
+          touchOnly={touchOnly}
+          autoOrbit={orbitOn && !interacting && !active && !cut && !riding}
+          feature={featureValue}
+          quality={quality}
+          onControls={onControls}
+        />
+      </Canvas>
+      {!ready && <div className="viewer__loading" role="status">Loading 3D model…</div>}
+      <Loader />
+
+      {/* toolbar */}
+      <div className="viewer__top">
+        {extraControls}
+        <div className="viewer__toolbar" role="toolbar" aria-label="3D viewer tools">
+          {tools.map((t) => (
+            <button
+              key={t.id}
+              className={`tool${panel === t.id || (t.id === 'info' && showInfo) || (t.id === 'section' && cut) ? ' is-on' : ''}`}
+              aria-label={t.label}
+              title={t.label}
+              aria-expanded={panel === t.id}
+              aria-controls={`viewer-panel-${t.id}`}
+              onClick={() => toggle(t.id)}
+            >
+              {t.icon}
+            </button>
+          ))}
+          <button
+            className="tool"
+            aria-label={orbitOn ? 'Pause automatic orbit' : 'Resume automatic orbit'}
+            title={orbitOn ? 'Pause automatic orbit' : 'Resume automatic orbit'}
+            aria-pressed={!orbitOn}
+            onClick={() => setOrbitOn((o) => !o)}
+          >
+            {orbitOn ? <Pause /> : <Play />}
+          </button>
+        </div>
+        {riding && (
+          <button className="viewer__exit" onClick={() => stopRide()}>
+            <Stop /> Stop ride <span className="viewer__kbd">Esc</span>
+          </button>
+        )}
+        {active && !riding && (
+          <button className="viewer__exit" onClick={() => setActive(false)}>
+            <Exit /> Exit 3D <span className="viewer__kbd">Esc</span>
+          </button>
+        )}
+      </div>
+
+      {/* panels */}
+      {panel === 'views' && (
+        <div className="viewer-panel" id="viewer-panel-views" role="group" aria-label="Preset views">
+          <p className="viewer-panel__title">Views</p>
+          <div className="seg">
+            {config.views.filter((v) => !v.id.startsWith('section')).map((v) => (
+              <button key={v.id} className={view === v.id ? 'is-on' : ''} aria-pressed={view === v.id} onClick={() => flyTo(v.id)}>{v.label}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {panel === 'section' && (
+        <div className="viewer-panel" id="viewer-panel-section" role="group" aria-label="Section cut">
+          <p className="viewer-panel__title">Section cut</p>
+          <div className="seg seg--stack">
+            <button className={!cut ? 'is-on' : ''} aria-pressed={!cut} onClick={() => setCut(null)}>Off</button>
+            {config.sections.map((s) => (
+              <button
+                key={s.id}
+                className={cut?.mode === s.id ? 'is-on' : ''}
+                aria-pressed={cut?.mode === s.id}
+                onClick={() => { setCut({ mode: s.id, value: s.initial }); flyTo(s.view); }}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+          {mode && cut && (
+            <label className="viewer-panel__range">
+              <span>Cut position</span>
+              <input
+                type="range"
+                min={mode.min}
+                max={mode.max}
+                step={0.05}
+                value={cut.value}
+                onChange={(e) => setCut({ mode: mode.id, value: Number(e.target.value) })}
+                aria-valuetext={`${Math.round(((cut.value - mode.min) / (mode.max - mode.min)) * 100)}% through the building`}
+              />
+            </label>
+          )}
+          <p className="viewer-panel__note">Cuts the simplified massing model to show its rooms and the double-height living area.</p>
+        </div>
+      )}
+
+      {panel === 'materials' && (
+        <div className="viewer-panel" id="viewer-panel-materials" role="group" aria-label="Materials">
+          <p className="viewer-panel__title">Finishes</p>
+          <div className="seg seg--stack">
+            {finishes.filter((f) => f.original).map((f) => (
+              <button key={f.id} className={finish === f.id ? 'is-on' : ''} aria-pressed={finish === f.id} onClick={() => setFinish(f.id)}>{f.label}</button>
+            ))}
+          </div>
+          {finishes.some((f) => !f.original) && (
+            <>
+              <p className="viewer-panel__title viewer-panel__title--study">Material study <span>not part of her design</span></p>
+              <div className="seg seg--stack">
+                {finishes.filter((f) => !f.original).map((f) => (
+                  <button key={f.id} className={finish === f.id ? 'is-on' : ''} aria-pressed={finish === f.id} onClick={() => setFinish(f.id)}>{f.label}</button>
+                ))}
+              </div>
+            </>
+          )}
+          {currentFinish.note && <p className="viewer-panel__note">{currentFinish.note}</p>}
+        </div>
+      )}
+
+      {panel === 'drawings' && (
+        <div className="viewer-panel viewer-panel--wide" id="viewer-panel-drawings" role="group" aria-label="Drawings">
+          <p className="viewer-panel__title">Drawings</p>
+          <ul className="viewer-drawings">
+            {drawings.map((d, i) => (
+              <li key={d.id}>
+                <button onClick={() => setZoom({ items: drawings, index: i })} aria-label={`Open drawing: ${d.caption ?? d.alt}`}>
+                  <Picture image={d} sizes="9rem" />
+                  <span>{(d.caption ?? d.alt).split(',')[0]}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {panel === 'feature' && feature && (
+        <div className="viewer-panel" id="viewer-panel-feature" role="group" aria-label={feature.label}>
+          <p className="viewer-panel__title">{feature.label}</p>
+          {feature.kind === 'steps' && (
+            <>
+              <div className="seg" role="radiogroup" aria-label="Massing step">
+                {steps.map((st, i) => (
+                  <button key={st.label} role="radio" aria-checked={featureValue === i} className={featureValue === i ? 'is-on' : ''}
+                    onClick={() => { setFeatureValue(i); flyTo(feature.view); }}>
+                    {i + 1}. {st.label}
+                  </button>
+                ))}
+              </div>
+              <p className="viewer-panel__quote">{steps[featureValue]?.text}</p>
+              <p className="viewer-panel__note">{feature.source}</p>
+            </>
+          )}
+          {feature.kind === 'modules' && (
+            <>
+              <div className="seg">
+                <button className={featureValue === 0 ? 'is-on' : ''} aria-pressed={featureValue === 0} onClick={() => setFeatureValue(0)}>Assembled</button>
+                <button className={featureValue === 1 ? 'is-on' : ''} aria-pressed={featureValue === 1} onClick={() => { setFeatureValue(1); flyTo(feature.view); }}>Separated</button>
+              </div>
+              <p className="viewer-panel__note">{feature.note}</p>
+            </>
+          )}
+          {feature.kind === 'ride' && (
+            <>
+              {reducedMotion() ? (
+                <div className="seg seg--stack">
+                  {feature.stops.map((st) => <button key={st.label} onClick={() => rideStop(st.t)}>{st.label}</button>)}
+                </div>
+              ) : (
+                <button className="btn btn--solid viewer-panel__cta" onClick={startRide}><Play /> Ride along the track</button>
+              )}
+              <p className="viewer-panel__note">{feature.note}</p>
+            </>
+          )}
+        </div>
+      )}
+
+      {panel === 'info' && (
+        <div className="viewer-panel" id="viewer-panel-info" role="group" aria-label="Information points">
+          <p className="viewer-panel__title">Information points</p>
+          <label className="switch">
+            <input type="checkbox" checked={showInfo} onChange={(e) => { setShowInfo(e.target.checked); if (!e.target.checked) setSelectedInfo(null); }} />
+            <span>Show points on the model</span>
+          </label>
+          {showInfo && (
+            <ul className="viewer-info-list">
+              {config.infoPoints.map((p) => (
+                <li key={p.id}><button onClick={() => { setSelectedInfo(p.id); setPanel(null); }}>{p.title}{p.value ? ` · ${p.value}` : ''}</button></li>
+              ))}
+            </ul>
+          )}
+          <p className="viewer-panel__note">Labels and values are as printed on her drawings.</p>
+        </div>
+      )}
+
+      {info && showInfo && (
+        <div className="viewer-card" role="dialog" aria-label={info.title}>
+          <button className="viewer-card__close" onClick={() => setSelectedInfo(null)} aria-label="Close information"><Close /></button>
+          <p className="viewer-card__title">{info.title}</p>
+          {info.value && <p className="viewer-card__value">{info.value}</p>}
+          <p className="viewer-card__source">{info.source}</p>
+        </div>
+      )}
+
+      {/* bottom: label + activation hint + zoom buttons */}
+      <div className="viewer__bottom">
+        {!glb && (
+          <details className="viewer__label">
+            <summary>Simplified massing model</summary>
+            <p>{config.massingNote} It is not her finished design; her own render and drawings are on this page.</p>
+          </details>
+        )}
+        {!currentFinish.original && (
+          <p className="viewer__study" role="status">Material study · not part of her design</p>
+        )}
+        {active ? (
+          <div className="viewer__zoom" role="group" aria-label="Zoom">
+            <span className="viewer__keys" aria-hidden="true">Arrow keys rotate · + / − zoom</span>
+            <button className="tool" onClick={() => dolly(0.8)} aria-label="Zoom in"><Plus /></button>
+            <button className="tool" onClick={() => dolly(1.25)} aria-label="Zoom out"><Minus /></button>
+          </div>
+        ) : (
+          <button className="viewer__hint" onClick={() => { setActive(true); root.current?.focus({ preventScroll: true }); }}>
+            {touchOnly ? 'Tap to explore the model' : 'Drag to rotate · click to zoom'}
+          </button>
+        )}
+      </div>
+
+      {zoom && (
+        <ZoomViewer items={zoom.items} index={zoom.index} onIndex={(index) => setZoom({ ...zoom, index })} onClose={() => setZoom(null)} />
+      )}
+    </div>
+  );
+}

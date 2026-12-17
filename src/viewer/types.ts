@@ -1,0 +1,75 @@
+import type { ComponentType } from 'react';
+import type { Plane } from 'three';
+
+export type Vec3 = [number, number, number];
+
+export interface CameraView {
+  id: string;
+  label: string;
+  position: Vec3;
+  target: Vec3;
+}
+
+/** A clickable point on the model. Every value must come from the PDF. */
+export interface InfoPoint {
+  id: string;
+  position: Vec3;
+  title: string;
+  value?: string;
+  source: string;
+}
+
+export interface Finish {
+  id: string;
+  label: string;
+  /** False for anything that is not her design: shown as "Material study". */
+  original: boolean;
+  note?: string;
+}
+
+export interface SectionMode {
+  id: 'longitudinal' | 'cross' | 'plan';
+  label: string;
+  /** Axis the plane moves along; the part beyond `value` is removed. */
+  axis: 'x' | 'y' | 'z';
+  min: number;
+  max: number;
+  initial: number;
+  /** View to move to when this cut is chosen. */
+  view: string;
+}
+
+export interface ModelProps {
+  finish: string;
+  clippingPlanes: Plane[];
+  /** State of the project's special feature: massing step index, or 0–1 module separation. */
+  feature?: number;
+}
+
+/** Each project's special feature, shown as one extra toolbar tool. */
+export type FeatureDef =
+  | { kind: 'steps'; label: string; view: string; source: string }
+  | { kind: 'modules'; label: string; view: string; note: string }
+  | { kind: 'ride'; label: string; path: Vec3[]; duration: number; stops: { label: string; t: number }[]; note: string };
+
+export interface ViewerConfig {
+  slug: string;
+  /** Drop a GLB here to replace the simplified massing model. */
+  glb: string;
+  views: CameraView[];
+  defaultView: string;
+  infoPoints: InfoPoint[];
+  finishes: Finish[];
+  sections: SectionMode[];
+  /** Half-size of the area the sun's shadow must cover, in metres. */
+  shadowExtent: number;
+  /** Where the sun's shadow is centred, in model coordinates. */
+  centre: Vec3;
+  minDistance: number;
+  maxDistance: number;
+  feature?: FeatureDef;
+  Massing: ComponentType<ModelProps>;
+  /** Ground, roads and planting around the model. */
+  Site: ComponentType<{ quality: 'high' | 'low' }>;
+  massingNote: string;
+}

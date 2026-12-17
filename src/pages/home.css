@@ -1,0 +1,74 @@
+.home { position: relative; height: 100vh; height: 100dvh; min-height: 32rem; overflow: hidden; color: #fff; background: #1d1d1d; }
+
+.home__stage, .home__slide { position: absolute; inset: 0; }
+.home__slide { opacity: 0; transition: opacity 1.1s var(--ease); }
+.home__slide.is-active { opacity: 1; }
+.home__slide picture, .home__img { width: 100%; height: 100%; }
+.home__img { object-fit: cover; transform: scale(1.04); }
+.home__slide.is-active .home__img { animation: drift 24s var(--ease) infinite alternate; }
+@keyframes drift { from { transform: scale(1.04) translate3d(0, 0, 0); } to { transform: scale(1.1) translate3d(-1.5%, -1%, 0); } }
+
+.home__scrim {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.2) 38%, rgba(0, 0, 0, 0) 60%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0) 26%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.18) 38%, rgba(0, 0, 0, 0) 60%);
+}
+
+.home__overlay {
+  position: relative; z-index: 1; height: 100%;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: calc(var(--header-h) + clamp(2rem, 8vh, 6rem)) var(--gutter) clamp(1.5rem, 5vh, 3rem);
+}
+.home__name { text-shadow: 0 1px 24px rgba(0, 0, 0, 0.25); max-width: 12ch; }
+.home__role { margin-top: 1.25rem; text-transform: uppercase; letter-spacing: var(--track-mid); font-size: 0.8rem; }
+
+.home__bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.5rem 3rem; }
+.home__project { max-width: 40rem; }
+.home__count { display: block; font-size: 0.8rem; letter-spacing: var(--track-mid); margin-bottom: 0.6rem; }
+.home__count::after { content: ''; display: inline-block; vertical-align: middle; width: 3rem; height: 1px; background: var(--tan); margin-left: 1rem; }
+.home__title { font-size: clamp(1rem, 2vw, 1.35rem); }
+.home__tagline { margin: 0.6rem 0 0; font-size: 0.9rem; opacity: 0.9; }
+
+.home__controls { display: flex; align-items: center; gap: 0.75rem; }
+.home__controls .icon-btn:hover { background: #fff; color: var(--ink); }
+
+@media (max-width: 600px) {
+  .home__name { font-size: 2.1rem; }
+  .home__controls { width: 100%; }
+  .home__controls .btn { margin-left: auto; }
+}
+
+/* 3D layer (Stage C): fades in over the renders once the first frame is drawn */
+.home__scene { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s var(--ease); }
+.home--3d .home__scene { opacity: 1; }
+.home--3d .home__slide.is-active .home__img { animation: none; }
+.home__canvas { position: absolute !important; inset: 0; cursor: grab; }
+.home__canvas:active { cursor: grabbing; }
+.home--3d .home__scrim {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.38) 0%, rgba(0, 0, 0, 0.1) 40%, rgba(0, 0, 0, 0) 60%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0) 22%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.12) 34%, rgba(0, 0, 0, 0) 55%);
+}
+/* let drags reach the canvas; keep the controls clickable */
+.home__overlay { pointer-events: none; }
+.home__overlay a, .home__overlay button { pointer-events: auto; }
+
+.home__model-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 1rem 0 0; }
+.home__chip {
+  padding: 0.35rem 0.7rem; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 999px;
+  font-size: 0.66rem; letter-spacing: var(--track-mid); text-transform: uppercase;
+}
+.home__render { display: inline-flex; align-items: center; gap: 0.55rem; font-size: 0.72rem; letter-spacing: 0.06em; opacity: 0.92; }
+.home__thumb { width: 3.25rem; height: 2rem; object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.7); }
+
+/* Stage E: legibility of white text over the light clay scene, and visible focus */
+.home--3d .home__scrim {
+  background:
+    radial-gradient(ellipse 85% 62% at 0% 20%, rgba(18, 18, 16, 0.7), rgba(18, 18, 16, 0.62) 50%, rgba(18, 18, 16, 0) 96%),
+    linear-gradient(0deg, rgba(18, 18, 16, 0.8) 0%, rgba(18, 18, 16, 0.5) 24%, rgba(18, 18, 16, 0) 48%);
+}
+.home__name, .home__role, .home__project { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
+.home :focus-visible { outline: 2px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.55); }

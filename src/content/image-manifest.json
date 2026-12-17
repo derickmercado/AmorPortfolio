@@ -1,0 +1,641 @@
+{
+ "/images/profile/portrait": {
+  "width": 928,
+  "height": 1389,
+  "widths": [
+   640,
+   928
+  ]
+ },
+ "/images/rio-verde-center/hero": {
+  "width": 1152,
+  "height": 648,
+  "widths": [
+   640,
+   1024,
+   1152
+  ]
+ },
+ "/images/rio-verde-center/vicinity-map": {
+  "width": 4040,
+  "height": 2522,
+  "widths": [
+   800,
+   1600,
+   3200
+  ]
+ },
+ "/images/rio-verde-center/sun-wind": {
+  "width": 2996,
+  "height": 1424,
+  "widths": [
+   800,
+   1600,
+   2996
+  ]
+ },
+ "/images/rio-verde-center/typhoon-path": {
+  "width": 2153,
+  "height": 1986,
+  "widths": [
+   800,
+   1600,
+   2153
+  ]
+ },
+ "/images/rio-verde-center/site-elevation": {
+  "width": 4680,
+  "height": 2880,
+  "widths": [
+   800,
+   1600,
+   3200
+  ]
+ },
+ "/images/rio-verde-center/site-development-plan": {
+  "width": 4680,
+  "height": 2317,
+  "widths": [
+   800,
+   1600,
+   3200
+  ]
+ },
+ "/images/rio-verde-center/massing-diagram": {
+  "width": 4399,
+  "height": 1060,
+  "widths": [
+   800,
+   1600,
+   3200
+  ]
+ },
+ "/images/rio-verde-center/massing-render": {
+  "width": 768,
+  "height": 432,
+  "widths": [
+   640,
+   768
+  ]
+ },
+ "/images/rio-verde-center/plan-ground": {
+  "width": 2340,
+  "height": 1589,
+  "widths": [
+   800,
+   1600,
+   2340
+  ]
+ },
+ "/images/rio-verde-center/plan-roof-deck": {
+  "width": 2200,
+  "height": 1589,
+  "widths": [
+   800,
+   1600,
+   2200
+  ]
+ },
+ "/images/rio-verde-center/section-long": {
+  "width": 3745,
+  "height": 1192,
+  "widths": [
+   800,
+   1600,
+   3200
+  ]
+ },
+ "/images/rio-verde-center/section-cross": {
+  "width": 3745,
+  "height": 1159,
+  "widths": [
+   800,
+   1600,
+   3200
+  ]
+ },
+ "/images/rio-verde-center/elevation-front": {
+  "width": 3745,
+  "height": 1126,
+  "widths": [
+   800,
+   1600,
+   3200
+  ]
+ },
+ "/images/rio-verde-center/elevation-right": {
+  "width": 3745,
+  "height": 1125,
+  "widths": [
+   800,
+   1600,
+   3200
+  ]
+ },
+ "/images/rio-verde-center/int-reception": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/rio-verde-center/int-exhibition": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/rio-verde-center/int-information": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/rio-verde-center/int-lobby": {
+  "width": 953,
+  "height": 461,
+  "widths": [
+   640,
+   953
+  ]
+ },
+ "/images/rio-verde-center/deck-tree": {
+  "width": 768,
+  "height": 432,
+  "widths": [
+   640,
+   768
+  ]
+ },
+ "/images/rio-verde-center/deck-street": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/rio-verde-center/deck-planter": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/rio-verde-center/deck-edge": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/rio-verde-center/bath-massing": {
+  "width": 4446,
+  "height": 728,
+  "widths": [
+   800,
+   1600,
+   3200
+  ]
+ },
+ "/images/rio-verde-center/bath-exterior": {
+  "width": 768,
+  "height": 432,
+  "widths": [
+   640,
+   768
+  ]
+ },
+ "/images/rio-verde-center/bath-plan": {
+  "width": 3979,
+  "height": 2747,
+  "widths": [
+   800,
+   1600,
+   3200
+  ]
+ },
+ "/images/rio-verde-center/bath-section-long": {
+  "width": 3277,
+  "height": 1258,
+  "widths": [
+   800,
+   1600,
+   3200
+  ]
+ },
+ "/images/rio-verde-center/bath-section-cross": {
+  "width": 3277,
+  "height": 1225,
+  "widths": [
+   800,
+   1600,
+   3200
+  ]
+ },
+ "/images/rio-verde-center/bath-elevation-right": {
+  "width": 3745,
+  "height": 1159,
+  "widths": [
+   800,
+   1600,
+   3200
+  ]
+ },
+ "/images/rio-verde-center/bath-elevation-left": {
+  "width": 3745,
+  "height": 1126,
+  "widths": [
+   800,
+   1600,
+   3200
+  ]
+ },
+ "/images/rio-verde-center/bath-int-1": {
+  "width": 960,
+  "height": 540,
+  "widths": [
+   640,
+   960
+  ]
+ },
+ "/images/rio-verde-center/bath-int-2": {
+  "width": 768,
+  "height": 432,
+  "widths": [
+   640,
+   768
+  ]
+ },
+ "/images/rio-verde-center/bath-int-3": {
+  "width": 768,
+  "height": 432,
+  "widths": [
+   640,
+   768
+  ]
+ },
+ "/images/rio-verde-center/bath-int-4": {
+  "width": 768,
+  "height": 432,
+  "widths": [
+   640,
+   768
+  ]
+ },
+ "/images/rio-verde-center/bath-int-5": {
+  "width": 768,
+  "height": 432,
+  "widths": [
+   640,
+   768
+  ]
+ },
+ "/images/rio-verde-center/bath-int-6": {
+  "width": 768,
+  "height": 432,
+  "widths": [
+   640,
+   768
+  ]
+ },
+ "/images/rio-verde-center/site-persp-1": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/rio-verde-center/site-persp-2": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/rio-verde-center/site-persp-3": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/rio-verde-center/site-persp-4": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/rio-verde-center/site-persp-5": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/rio-verde-center/site-persp-6": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/rio-verde-center/site-persp-7": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/rio-verde-center/site-persp-8": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/rio-verde-center/site-persp-9": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/two-storey-residence/hero": {
+  "width": 1004,
+  "height": 565,
+  "widths": [
+   640,
+   1004
+  ]
+ },
+ "/images/two-storey-residence/plan-ground": {
+  "width": 2387,
+  "height": 2284,
+  "widths": [
+   800,
+   1600,
+   2387
+  ]
+ },
+ "/images/two-storey-residence/plan-second": {
+  "width": 2060,
+  "height": 2284,
+  "widths": [
+   800,
+   1600,
+   2060
+  ]
+ },
+ "/images/two-storey-residence/section-cross": {
+  "width": 1779,
+  "height": 1423,
+  "widths": [
+   800,
+   1600,
+   1779
+  ]
+ },
+ "/images/two-storey-residence/section-long": {
+  "width": 2060,
+  "height": 1357,
+  "widths": [
+   800,
+   1600,
+   2060
+  ]
+ },
+ "/images/two-storey-residence/elevation-front": {
+  "width": 2294,
+  "height": 1391,
+  "widths": [
+   800,
+   1600,
+   2294
+  ]
+ },
+ "/images/two-storey-residence/elevation-right": {
+  "width": 2200,
+  "height": 1391,
+  "widths": [
+   800,
+   1600,
+   2200
+  ]
+ },
+ "/images/two-storey-residence/int-bedroom": {
+  "width": 669,
+  "height": 377,
+  "widths": [
+   640,
+   669
+  ]
+ },
+ "/images/two-storey-residence/int-kitchen": {
+  "width": 669,
+  "height": 377,
+  "widths": [
+   640,
+   669
+  ]
+ },
+ "/images/two-storey-residence/int-living": {
+  "width": 724,
+  "height": 543,
+  "widths": [
+   640,
+   724
+  ]
+ },
+ "/images/modular-coffee-shop/hero": {
+  "width": 1152,
+  "height": 648,
+  "widths": [
+   640,
+   1024,
+   1152
+  ]
+ },
+ "/images/modular-coffee-shop/plan": {
+  "width": 548,
+  "height": 391,
+  "widths": [
+   548
+  ]
+ },
+ "/images/modular-coffee-shop/axonometric": {
+  "width": 770,
+  "height": 455,
+  "widths": [
+   770
+  ]
+ },
+ "/images/modular-coffee-shop/garden-view": {
+  "width": 1152,
+  "height": 648,
+  "widths": [
+   640,
+   1024,
+   1152
+  ]
+ },
+ "/images/modular-coffee-shop/persp-1": {
+  "width": 768,
+  "height": 432,
+  "widths": [
+   640,
+   768
+  ]
+ },
+ "/images/modular-coffee-shop/persp-2": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/modular-coffee-shop/persp-3": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/bgc-pulse-station/hero": {
+  "width": 1152,
+  "height": 648,
+  "widths": [
+   640,
+   1024,
+   1152
+  ]
+ },
+ "/images/bgc-pulse-station/site-analysis": {
+  "width": 4446,
+  "height": 2614,
+  "widths": [
+   800,
+   1600,
+   3200
+  ]
+ },
+ "/images/bgc-pulse-station/plan-concourse": {
+  "width": 1873,
+  "height": 2052,
+  "widths": [
+   800,
+   1600,
+   1873
+  ]
+ },
+ "/images/bgc-pulse-station/plan-platform": {
+  "width": 1966,
+  "height": 2052,
+  "widths": [
+   800,
+   1600,
+   1966
+  ]
+ },
+ "/images/bgc-pulse-station/elevation-front": {
+  "width": 2341,
+  "height": 828,
+  "widths": [
+   800,
+   1600,
+   2341
+  ]
+ },
+ "/images/bgc-pulse-station/elevation-left": {
+  "width": 1639,
+  "height": 828,
+  "widths": [
+   800,
+   1600,
+   1639
+  ]
+ },
+ "/images/bgc-pulse-station/section-long": {
+  "width": 2669,
+  "height": 861,
+  "widths": [
+   800,
+   1600,
+   2669
+  ]
+ },
+ "/images/bgc-pulse-station/section-cross": {
+  "width": 1404,
+  "height": 861,
+  "widths": [
+   800,
+   1404
+  ]
+ },
+ "/images/bgc-pulse-station/int-1": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/bgc-pulse-station/int-2": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/bgc-pulse-station/int-3": {
+  "width": 768,
+  "height": 432,
+  "widths": [
+   640,
+   768
+  ]
+ },
+ "/images/bgc-pulse-station/int-4": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/bgc-pulse-station/int-5": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/bgc-pulse-station/int-6": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/bgc-pulse-station/int-7": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/bgc-pulse-station/int-8": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ },
+ "/images/bgc-pulse-station/int-9": {
+  "width": 576,
+  "height": 324,
+  "widths": [
+   576
+  ]
+ }
+}

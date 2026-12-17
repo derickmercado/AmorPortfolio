@@ -1,0 +1,47 @@
+.page { padding-top: calc(var(--header-h) + clamp(3rem, 9vw, 7rem)); }
+.page__head { margin-bottom: clamp(3rem, 7vw, 5.5rem); }
+.page__head .eyebrow { margin-bottom: 1rem; }
+.page__sub { margin-top: 1.25rem; color: var(--ink-soft); letter-spacing: 0.04em; }
+.page-loading { min-height: 60vh; display: grid; place-items: center; font-size: 0.8rem; letter-spacing: var(--track-mid); text-transform: uppercase; color: var(--ink-soft); }
+
+/* About */
+.about-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: clamp(2rem, 6vw, 6rem); align-items: start; }
+.about-photo { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 12%; }
+.about-intro__text { font-size: 1.05rem; }
+.about-intro__text .rule { margin: 2rem 0; }
+.about-statement { color: var(--ink-soft); }
+
+.cv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(3rem, 6vw, 5rem) clamp(2rem, 6vw, 6rem); margin-top: clamp(4rem, 9vw, 7rem); }
+.cv__block--wide { grid-column: 1 / -1; }
+.cv__block .heading-lg { padding-bottom: 1.25rem; margin-bottom: 1.75rem; border-bottom: 2px solid var(--tan); }
+
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 2rem 3rem; }
+.timeline li { display: grid; gap: 0.2rem; padding-left: 1.25rem; border-left: 1px solid var(--tan); }
+.timeline__years { font-size: 0.8rem; color: var(--tan-text); letter-spacing: var(--track-mid); font-weight: 500; }
+.timeline__role { text-transform: uppercase; letter-spacing: 0.12em; font-weight: 500; font-size: 0.9rem; }
+.timeline__org { color: var(--ink-soft); font-size: 0.92rem; }
+
+.plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+.edu li { display: grid; gap: 0.15rem; }
+.edu li + li { margin-top: 1rem; }
+.edu__programme { text-transform: uppercase; letter-spacing: 0.1em; font-weight: 500; font-size: 0.9rem; }
+.edu__years { color: var(--ink-soft); font-size: 0.9rem; }
+
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.chips li { padding: 0.55rem 1.1rem; border: 1px solid var(--line); text-transform: uppercase; letter-spacing: var(--track-mid); font-size: 0.78rem; }
+
+/* Contact */
+.contact__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; max-width: 60rem; }
+.contact__card {
+  display: grid; gap: 0.5rem; align-content: start; padding: 2rem; border: 1px solid var(--line); border-top: 2px solid var(--tan);
+  text-decoration: none; transition: background 0.25s var(--ease);
+}
+.contact__card:hover { background: var(--tan-wash); }
+.contact__card svg { width: 1.5rem; height: 1.5rem; margin-bottom: 0.75rem; }
+.contact__value { font-size: clamp(1rem, 2vw, 1.25rem); overflow-wrap: anywhere; }
+.contact__meta { font-size: 0.8rem; color: var(--ink-soft); }
+
+@media (max-width: 760px) {
+  .about-intro, .cv, .contact__cards { grid-template-columns: 1fr; }
+  .about-photo { aspect-ratio: 1 / 1; }
+}

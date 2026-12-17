@@ -1,0 +1,25 @@
+const base = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', viewBox: '0 0 24 24', 'aria-hidden': true, focusable: false } as const;
+
+export const ArrowLeft = () => <svg {...base}><path d="M19 12H5M11 6l-6 6 6 6" /></svg>;
+export const ArrowRight = () => <svg {...base}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
+export const Close = () => <svg {...base}><path d="M6 6l12 12M18 6L6 18" /></svg>;
+export const Plus = () => <svg {...base}><path d="M12 5v14M5 12h14" /></svg>;
+export const Minus = () => <svg {...base}><path d="M5 12h14" /></svg>;
+export const Reset = () => <svg {...base}><path d="M4 4v6h6M20 20v-6h-6" /><path d="M5.5 15a7 7 0 0 0 12.5 2M18.5 9A7 7 0 0 0 6 7" /></svg>;
+export const Magnify = () => <svg {...base}><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5M11 8.5v5M8.5 11h5" /></svg>;
+export const Download = () => <svg {...base}><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>;
+export const Mail = () => <svg {...base}><rect x="3" y="5.5" width="18" height="13" rx="1" /><path d="M3.5 6.5l8.5 6.5 8.5-6.5" /></svg>;
+export const ArrowDown = () => <svg {...base}><path d="M12 5v14M6 13l6 6 6-6" /></svg>;
+export const Cube = () => <svg {...base}><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" /><path d="M4 7.5l8 4.5 8-4.5M12 12v9" /></svg>;
+export const Slice = () => <svg {...base}><path d="M4 7.5L12 3l8 4.5v9L12 21l-8-4.5z" strokeOpacity="0.45" /><path d="M2.5 13.5l19-4" /><path d="M4 16.5l8 4.5 8-4.5v-5" /></svg>;
+export const Swatch = () => <svg {...base}><circle cx="8" cy="8" r="4" /><circle cx="16" cy="8" r="4" /><circle cx="12" cy="15.5" r="4" /></svg>;
+export const Sheets = () => <svg {...base}><rect x="5" y="3.5" width="14" height="17" rx="0.5" /><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4" /></svg>;
+export const Info = () => <svg {...base}><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5M12 7.6v.2" /></svg>;
+export const Pause = () => <svg {...base}><path d="M9 6v12M15 6v12" /></svg>;
+export const Play = () => <svg {...base}><path d="M8 5.5l11 6.5-11 6.5z" /></svg>;
+export const Exit = () => <svg {...base}><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10" /></svg>;
+export const Image = () => <svg {...base}><rect x="3.5" y="5" width="17" height="14" rx="0.5" /><path d="M3.5 16l5-5 4 4 3-3 5 5" /><circle cx="15.5" cy="9" r="1.3" /></svg>;
+export const Steps = () => <svg {...base}><rect x="3.5" y="14" width="5" height="6" /><rect x="9.5" y="10" width="5" height="10" /><path d="M15.5 20v-8.5a3 3 0 0 1 5 0V20z" /></svg>;
+export const Explode = () => <svg {...base}><rect x="8" y="8" width="8" height="8" /><path d="M4 4l2.5 2.5M20 4l-2.5 2.5M4 20l2.5-2.5M20 20l-2.5-2.5" /></svg>;
+export const Track = () => <svg {...base}><path d="M7 21L10 3M17 21L14 3M8.5 16h7M9.2 11h5.6M9.8 6.5h4.4" /></svg>;
+export const Stop = () => <svg {...base}><rect x="6.5" y="6.5" width="11" height="11" /></svg>;

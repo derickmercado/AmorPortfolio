@@ -1,0 +1,39 @@
+.zoom {
+  width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: #fff; color: var(--ink);
+  display: grid; grid-template-rows: auto 1fr auto auto;
+}
+.zoom:not([open]) { display: none; }
+.zoom::backdrop { background: rgba(255, 255, 255, 0.96); }
+
+.zoom__top {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.9rem var(--gutter); border-bottom: 1px solid var(--line);
+}
+.zoom__caption { margin: 0; font-size: 0.85rem; line-height: 1.45; max-width: 70ch; }
+.zoom__count { color: var(--tan-text); letter-spacing: var(--track-mid); margin-right: 0.9rem; font-size: 0.75rem; }
+
+.zoom__stage {
+  position: relative; overflow: hidden; touch-action: none; cursor: zoom-in;
+  display: grid; place-items: center; padding: 1rem; user-select: none; -webkit-user-select: none;
+}
+.zoom__stage.is-zoomed { cursor: grab; }
+.zoom__stage.is-zoomed:active { cursor: grabbing; }
+.zoom__canvas { transform-origin: center center; will-change: transform; max-width: 100%; max-height: 100%; display: grid; place-items: center; }
+.zoom__canvas picture { display: contents; }
+.zoom__canvas img {
+  max-width: calc(100vw - 2rem); max-height: calc(100dvh - 11rem); width: auto; height: auto;
+  opacity: 0; transition: opacity 0.3s;
+}
+.zoom__canvas img.is-loaded { opacity: 1; }
+.zoom__loading {
+  position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.8rem;
+  letter-spacing: var(--track-mid); text-transform: uppercase; color: var(--ink-soft);
+}
+
+.zoom__bar { display: flex; justify-content: center; align-items: center; gap: 0.6rem; padding: 0.75rem; border-top: 1px solid var(--line); }
+.zoom__bar .icon-btn:hover:not(:disabled) { background: var(--ink); color: #fff; }
+.zoom__bar .icon-btn:disabled { opacity: 0.35; cursor: default; }
+.zoom__level { min-width: 3.5rem; text-align: center; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.zoom__hint { margin: 0 0 0.75rem; text-align: center; font-size: 0.72rem; color: var(--ink-soft); }
+@media (pointer: coarse) { .zoom__hint { display: none; } }
