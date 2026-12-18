@@ -21,3 +21,20 @@ What changes on the site when a GLB is present (checked on load from the file's 
   because they only make sense on the simplified model. The track ride and section cut still work.
 
 The Draco decoder is served from `public/draco/` (no CDN).
+
+## Rio Verde's Center: converted from her SketchUp export
+
+`public/models/rio-verde-center.glb` is converted from Amor's SketchUp COLLADA export
+(`extra_1 5.dae`, about 600 MB, 28.4 million triangles). Blender 5 no longer reads COLLADA, so
+the scripts in `scripts/sketchup/` stream the file with Blender's bundled Python (it has numpy):
+
+1. `1-structure.py <dae> <tree.pkl>`: node tree and triangle counts.
+2. `2-bounds.py <dae> <tree.pkl> <boxes.json>`: where each top-level part sits, in metres.
+3. `3-dae-to-gltf.py <dae> <boxes.json> <out_dir>`: keeps **only the visitor's center, its plot and
+   the park strip** (`PARK`, `BUILDING`); leaves out the surroundings (houses, church, streets),
+   people, cars, render-only water sprays and any single component over 25,000 triangles
+   (office chairs, potted plants). Her trees and bushes are Enscape placeholders, so their
+   positions are written to `plants.json` and drawn by the site (`src/viewer/rio/planting.json`).
+   Coordinates are mapped into the site frame (x = her y − 117.1, y = her z, z = her x + 201.75).
+4. `node scripts/sketchup/4-shrink.mjs <out_dir>/model.gltf public/models/rio-verde-center.glb 0.25 0.002 1024`:
+   weld, simplify, 1024 px WebP textures, Draco. Result: about 1.6 million triangles, 8 MB.

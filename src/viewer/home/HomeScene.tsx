@@ -19,7 +19,7 @@ interface HomeSite {
   slug: string;
   offset: Vec3;
   Massing: ComponentType<ModelProps>;
-  Site: ComponentType<{ quality: Quality }>;
+  Site: ComponentType<{ quality: Quality; glb?: boolean }>;
   /** Camera position and target in the site's own frame. */
   camera: Vec3;
   target: Vec3;
@@ -144,7 +144,7 @@ export default function HomeScene({ index, onReady, onGlb }: { index: number; on
         // keep only the current site and its neighbours mounted on phones
         (quality === 'high' || Math.abs(i - index) <= 1 || Math.abs(i - shown) <= 1) && (
           <group key={s.slug} position={s.offset}>
-            <s.Site quality={quality} />
+            <s.Site quality={quality} glb={!!glbs[s.slug]} />
             {glbs[s.slug]
               ? <Suspense fallback={null}><GlbModel url={`/models/${s.slug}.glb`} finish="original" clippingPlanes={none} /></Suspense>
               : <s.Massing finish="clay" clippingPlanes={none} />}

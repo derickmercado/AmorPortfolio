@@ -68,6 +68,8 @@ export interface ViewerConfig {
   /** Drop a GLB here to replace the simplified massing model. */
   glb: string;
   views: CameraView[];
+  /** Views that differ when her own model (GLB) is shown, by id. */
+  glbViews?: CameraView[];
   defaultView: string;
   infoPoints: InfoPoint[];
   finishes: Finish[];
@@ -80,10 +82,10 @@ export interface ViewerConfig {
   maxDistance: number;
   feature?: FeatureDef;
   /** Slow walkthrough of the building's corners and rooms. */
-  tour?: { label: string; note: string; shots: TourShot[] };
+  tour?: { label: string; note: string; glbNote?: string; shots: TourShot[] };
   Massing: ComponentType<ModelProps>;
   /** Ground, roads and planting around the model. */
-  Site: ComponentType<{ quality: 'high' | 'low'; finish?: string }>;
+  Site: ComponentType<{ quality: 'high' | 'low'; finish?: string; glb?: boolean }>;
   /** Finish shown first (default: white clay). */
   defaultFinish?: string;
   massingNote: string;

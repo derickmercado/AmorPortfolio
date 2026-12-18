@@ -44,6 +44,8 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
   const finishes = useMemo(() => (glb
     ? [{ id: 'original', label: 'Model materials', original: true }, { id: 'clay', label: 'White clay', original: true, note: 'Every surface in neutral white.' }]
     : config.finishes), [glb, config.finishes]);
+  // with her own model, some views are re-aimed at it
+  const views = useMemo(() => config.views.map((v) => (glb && config.glbViews?.find((g) => g.id === v.id)) || v), [config, glb]);
   const [view, setView] = useState(config.defaultView);
   const [cut, setCut] = useState<{ mode: string; value: number } | null>(null);
   const [showInfo, setShowInfo] = useState(false);
@@ -83,7 +85,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
 
   const flyTo = useCallback((id: string) => {
     const c = controls.current;
-    const v = config.views.find((x) => x.id === id);
+    const v = views.find((x) => x.id === id);
     if (!c || !v) return;
     const cam = c.object;
     const d = reducedMotion() ? 0 : 1.4;
@@ -92,7 +94,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
     gsap.to(cam.position, { x: px, y: py, z: pz, duration: d, ease: 'power2.inOut', onUpdate: () => c.update() });
     gsap.to(c.target, { x: v.target[0], y: v.target[1], z: v.target[2], duration: d, ease: 'power2.inOut' });
     setView(id);
-  }, [config.views, framed]);
+  }, [views, framed]);
 
   const dolly = (factor: number) => {
     const c = controls.current;
@@ -147,7 +149,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
 
   /* ------------------------------------------- walkthrough (Rio Verde) */
   // A sequence of slow camera drifts through the building, cutting from one corner to the next.
-  const tour = glb ? undefined : config.tour;
+  const tour = config.tour;
   const [tourAt, setTourAt] = useState<number | null>(null);
   const [tourPlaying, setTourPlaying] = useState(false);
   const tourTween = useRef<gsap.core.Tween | null>(null);
@@ -385,7 +387,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
         <div className="viewer-panel" id="viewer-panel-views" role="group" aria-label="Preset views">
           <p className="viewer-panel__title">Views</p>
           <div className="seg">
-            {config.views.filter((v) => !v.id.startsWith('section')).map((v) => (
+            {views.filter((v) => !v.id.startsWith('section')).map((v) => (
               <button key={v.id} className={view === v.id ? 'is-on' : ''} aria-pressed={view === v.id} onClick={() => flyTo(v.id)}>{v.label}</button>
             ))}
           </div>
@@ -516,7 +518,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
               <li key={s.id}><button onClick={() => { setInteracting(true); goShot(i, false); }}>{s.label}</button></li>
             ))}
           </ul>
-          <p className="viewer-panel__note">{tour.note}</p>
+          <p className="viewer-panel__note">{glb && tour.glbNote ? tour.glbNote : tour.note}</p>
         </div>
       )}
 

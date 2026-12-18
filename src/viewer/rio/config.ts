@@ -53,6 +53,11 @@ export const rioViewer: ViewerConfig = {
     { id: 'park', label: 'Whole site', position: [150, 130, 175], target: [105, 0, 15] },
     { id: 'steps', label: 'Massing', position: [62, 34, 24], target: [27, 2, -21] },
   ],
+  // her model's park runs about 340 m (x -20 → 325 on this site frame)
+  glbViews: [
+    { id: 'park', label: 'Whole site', position: [320, 210, 250], target: [150, 0, 8] },
+    { id: 'top', label: 'Top', position: [27, 75, -20.9], target: [27, 0, -21] },
+  ],
   sections: [],
   finishes: [
     { id: 'original', label: 'As rendered', original: true, note: 'Materials and setting approximated from her renders (pp. 5, 10, 13–15): timber cladding, black-framed glazing, terracotta canopies with white soffits, tiled roof deck, green walls and pink planter bench inside, painted walkway.' },
@@ -81,6 +86,7 @@ export const rioViewer: ViewerConfig = {
     label: 'Walkthrough',
     shots,
     note: 'A slow look at the corners and rooms of the simplified model, traced from her floor plans (p.11). Furniture is indicative, placed where her plan draws it.',
+    glbNote: 'A slow look at the corners and rooms of her own SketchUp model. Trees and bushes stand where she placed them; their shapes are drawn by this site, because her model uses render-only placeholders.',
   },
   feature: { kind: 'steps', label: 'Massing steps', view: 'steps', source: 'Massing steps and text from PDF p.10, applied to the simplified model.' },
   Massing: RioMassing,

@@ -105,7 +105,7 @@ export function Scene(props: SceneProps) {
       <Atmosphere quality={quality} />
       <SunLight centre={config.centre} extent={config.shadowExtent} quality={quality} />
 
-      <config.Site quality={quality} finish={finish} />
+      <config.Site quality={quality} finish={finish} glb={glb} />
       <Suspense fallback={null}>
         {glb
           ? <GlbModel url={config.glb} finish={finish} clippingPlanes={clippingPlanes} />
