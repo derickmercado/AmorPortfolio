@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, type RootState } from '@react-three/fiber';
 import { useProgress } from '@react-three/drei';
 import { EffectComposer, N8AO } from '@react-three/postprocessing';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -12,6 +12,7 @@ import { Picture } from '../components/Picture';
 import { ZoomViewer } from '../components/ZoomViewer';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Reset, Close, Cube, Exit, Explode, Film, Ghost, Info, Minus, Next, Pause, Play, Plus, Prev, Sheets, Slice, Steps, Stop, Swatch, Track, Walk } from '../components/Icons';
 import type { ExploreInput } from './Explore';
+import { TourRig, type TourTarget } from './TourRig';
 import './viewer.css';
 
 type PanelId = 'views' | 'section' | 'materials' | 'drawings' | 'info' | 'feature' | 'tour' | 'explore';
@@ -107,6 +108,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
     const v = views.find((x) => x.id === id);
     if (!c || !v) return;
     leaveExplore();
+    endGuideState();
     const cam = c.object;
     const d = reducedMotion() ? 0 : 1.4;
     const [px, py, pz] = framed(v.position, v.target);
@@ -231,6 +233,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
     if (!place || !c) return;
     gsap.killTweensOf([c.object.position, c.target]);
     c.enabled = false;
+    endGuideState();
     setExploring(true);
     setActive(true);
     setInteracting(true);
@@ -247,6 +250,100 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
     onLostPointerCapture: () => { exploreInput.current[axis] = 0; },
   });
 
+  /* ---------------------------------------- guided tour (her own model) */
+  // The Go To stops in order; eased moves along routes checked clear of walls and trees.
+  const guide = glb ? config.guide : undefined;
+  const r3f = useRef<RootState | null>(null);
+  const [guideOn, setGuideOn] = useState(false);
+  const [guideTarget, setGuideTarget] = useState<TourTarget | null>(null);
+  const [guideAt, setGuideAt] = useState(0);          // the stop shown and asked for
+  const guideState = useRef({ moving: false, arrived: null as number | null, pending: null as number | null, at: 0 });
+  const [fade, setFade] = useState<{ src: string; on: boolean } | null>(null);
+  /** Cross-fade: hold the current picture over the canvas, change the view under it, then fade the picture out. */
+  const crossfade = (apply: () => void) => {
+    const st = r3f.current;
+    if (st) {
+      st.gl.render(st.scene, st.camera);
+      setFade({ src: st.gl.domElement.toDataURL('image/jpeg', 0.85), on: true });
+    }
+    apply();
+    window.setTimeout(() => setFade((f) => (f ? { ...f, on: false } : f)), 140);
+  };
+  function endGuideState() {
+    setGuideOn(false);
+    setGuideTarget(null);
+    guideState.current = { moving: false, arrived: null, pending: null, at: 0 };
+  }
+  const goStop = (i: number) => {
+    if (!guide) return;
+    const g = guideState.current;
+    const to = Math.max(0, Math.min(guide.stops.length - 1, i));
+    g.at = to;
+    setGuideAt(to);
+    if (g.moving) { g.pending = to; return; }   // finish the move under way first: routes start at a stop
+    if (g.arrived === to) return;
+    const from = g.arrived;
+    if (reducedMotion()) { crossfade(() => setGuideTarget((t) => ({ at: to, instant: true, from, n: (t?.n ?? 0) + 1 }))); return; }
+    g.moving = true;
+    setGuideTarget((t) => ({ at: to, instant: false, from, n: (t?.n ?? 0) + 1 }));
+  };
+  const goStopRef = useRef(goStop);
+  goStopRef.current = goStop;
+  const onGuideArrive = useCallback((i: number) => {
+    const g = guideState.current;
+    g.moving = false;
+    g.arrived = i;
+    const p = g.pending;
+    g.pending = null;
+    if (p !== null && p !== i) goStopRef.current(p);
+  }, []);
+  const onGuideSwipe = useCallback((dir: 1 | -1) => goStopRef.current(guideState.current.at + dir), []);
+  const guidePose = useCallback((i: number) => {
+    const st = guide!.stops[i];
+    const pos = new Vector3(...(st.aerial ? framed(st.position, st.look) : st.position));
+    const look = new Vector3(...st.look);
+    // backing off for a portrait screen must not take the site past the camera's far plane (600 m)
+    const MAX = 520;
+    if (pos.distanceTo(look) > MAX) pos.sub(look).setLength(MAX).add(look);
+    return { position: pos, look };
+  }, [guide, framed]);
+  const startGuide = () => {
+    const c = controls.current;
+    if (!guide || !c) return;
+    const inside = exploring;   // from free walking, which may be indoors: cut to the first stop
+    leaveExplore();
+    gsap.killTweensOf([c.object.position, c.target]);
+    setPanel(null);
+    setActive(true);
+    setInteracting(true);
+    guideState.current = { moving: false, arrived: null, pending: null, at: 0 };
+    setGuideAt(0);
+    setGuideOn(true);
+    if (reducedMotion() || inside) {
+      crossfade(() => setGuideTarget({ at: 0, instant: true, from: null, n: 1 }));
+    } else {
+      guideState.current.moving = true;
+      setGuideTarget({ at: 0, instant: false, from: 0, n: 1 });   // straight up from the orbit view to the whole site
+    }
+    root.current?.focus({ preventScroll: true });
+  };
+  /** Put the camera on a preset view at once (used under a cross-fade). */
+  const placeView = (id: string) => {
+    const c = controls.current, v = views.find((x) => x.id === id);
+    if (!c || !v) return;
+    c.object.position.set(...framed(v.position, v.target));
+    c.target.set(...v.target);
+    c.update();
+    setView(id);
+  };
+  const stopGuide = useCallback(() => {
+    const at = guideState.current.arrived;
+    const outside = at === null || !!guide?.stops[at].aerial;
+    if (outside) { flyTo(config.defaultView); return; }   // flyTo ends the tour
+    // indoors or at eye level: cut back to the overview rather than fly through walls
+    crossfade(() => { endGuideState(); if (controls.current) controls.current.enabled = true; placeView(config.defaultView); });
+  }, [guide, flyTo, config.defaultView]); // eslint-disable-line react-hooks/exhaustive-deps
+
   /** Keyboard orbit while the viewer is active: arrows rotate, +/- zoom. */
   const orbitBy = (dAzimuth: number, dPolar: number) => {
     const c = controls.current;
@@ -261,6 +358,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
   };
   const onViewerKey = (e: React.KeyboardEvent) => {
     if (exploring) return; // walking keys are read by the explore controls
+    if (guideOn) return; // the tour's keys are read on the page (below), so they work wherever focus is
     if (touring && tour) {
       if (e.key === 'ArrowRight' && tourAt! + 1 < shots.length) { goShot(tourAt! + 1, tourPlaying); e.preventDefault(); }
       if (e.key === 'ArrowLeft' && tourAt! > 0) { goShot(tourAt! - 1, tourPlaying); e.preventDefault(); }
@@ -284,6 +382,8 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
 
   const onControls = useCallback((c: OrbitControlsImpl) => {
     controls.current = c;
+    // ?debug3d exposes the camera controls for checking views from the browser console
+    if (new URLSearchParams(window.location.search).has('debug3d')) (window as unknown as { __viewer: unknown }).__viewer = { controls: c };
     const start = views.find((v) => v.id === config.defaultView)!;
     c.object.position.set(...framed(start.position, start.target));
     c.update();
@@ -301,6 +401,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
     setPanel(null);
     if (!p || !c) return;
     leaveExplore();
+    endGuideState();
     const v = p.view ?? { position: [p.position[0] + 12, p.position[1] + 9, p.position[2] + 12] as [number, number, number], target: p.position };
     const d = reducedMotion() ? 0 : 1.4;
     const [px, py, pz] = framed(v.position, v.target);
@@ -318,8 +419,13 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
       if (root.current && !root.current.contains(e.target as Node)) setActive(false);
     };
     const onKey = (e: KeyboardEvent) => {
+      if (guideOn && !zoom && !(e.target as HTMLElement).closest?.('input, select, textarea')) {
+        const step = e.key === 'ArrowRight' || e.key === 'PageDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 0;
+        if (step) { goStopRef.current(guideState.current.at + step); e.preventDefault(); return; }
+      }
       if (e.key !== 'Escape' || zoom) return;
-      if (exploring) stopExplore();
+      if (guideOn) stopGuide();
+      else if (exploring) stopExplore();
       else if (touring) stopTour();
       else if (riding) stopRide();
       else if (panel) setPanel(null);
@@ -328,7 +434,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
-  }, [active, panel, zoom, riding, stopRide, touring, stopTour, exploring, stopExplore]);
+  }, [active, panel, zoom, riding, stopRide, touring, stopTour, exploring, stopExplore, guideOn, stopGuide]);
 
   // Opened with the keyboard: the button that opened it is gone, so take focus.
   useEffect(() => {
@@ -377,7 +483,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
         frameloop={visible ? 'always' : 'never'}
         camera={{ fov: window.innerWidth < window.innerHeight ? 50 : 38, near: 0.2, far: 600 }}
         gl={{ antialias: true, powerPreference: 'high-performance', toneMappingExposure: 0.95 }}
-        onCreated={() => setReady(true)}
+        onCreated={(st) => { r3f.current = st; setReady(true); }}
       >
         <Scene
           config={config}
@@ -391,13 +497,16 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
           onSelectInfo={selectInfo}
           active={active}
           touchOnly={touchOnly}
-          autoOrbit={orbitOn && !interacting && !active && !cut && !riding && !touring && !exploring}
-          locked={riding || touring || exploring}
+          autoOrbit={orbitOn && !interacting && !active && !cut && !riding && !touring && !exploring && !guideOn}
+          locked={riding || touring || exploring || guideOn}
           explore={exploring ? { input: exploreInput, jump, ghost, doors: explore?.doors ?? [], onReady: () => setExploreReady(true) } : null}
           feature={featureValue}
           quality={quality}
           onControls={onControls}
         />
+        {guideOn && guide && guideTarget && (
+          <TourRig data={guide} target={guideTarget} pose={guidePose} onArrive={onGuideArrive} onSwipe={onGuideSwipe} />
+        )}
         {/* soft contact shading for the realistic finish, on capable devices only */}
         {finish !== 'clay' && quality === 'high' && !cut && (
           <EffectComposer multisampling={4}>
@@ -405,6 +514,10 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
           </EffectComposer>
         )}
       </Canvas>
+      {fade && (
+        <img className={`viewer__fade${fade.on ? ' is-on' : ''}`} src={fade.src} alt="" aria-hidden="true"
+          onTransitionEnd={() => { if (!fade.on) setFade(null); }} />
+      )}
       {!ready && <div className="viewer__loading" role="status">Loading 3D model…</div>}
       <Loader />
 
@@ -435,6 +548,11 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
             {orbitOn ? <Pause /> : <Play />}
           </button>
         </div>
+        {guideOn && (
+          <button className="viewer__exit" onClick={stopGuide}>
+            <Stop /> End tour <span className="viewer__kbd">Esc</span>
+          </button>
+        )}
         {exploring && (
           <button className="viewer__exit" onClick={stopExplore}>
             <Stop /> End exploring <span className="viewer__kbd">Esc</span>
@@ -450,7 +568,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
             <Stop /> Stop ride <span className="viewer__kbd">Esc</span>
           </button>
         )}
-        {active && !riding && !touring && !exploring && (
+        {active && !riding && !touring && !exploring && !guideOn && (
           <button className="viewer__exit" onClick={() => setActive(false)}>
             <Exit /> Exit 3D <span className="viewer__kbd">Esc</span>
           </button>
@@ -585,8 +703,11 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
       {panel === 'explore' && explore && (
         <div className="viewer-panel" id="viewer-panel-explore" role="group" aria-label="Explore">
           <p className="viewer-panel__title">Explore</p>
+          {guide && (
+            <button className="btn btn--solid viewer-panel__cta" onClick={startGuide}><Play /> Take the tour</button>
+          )}
           {!exploring && (
-            <button className="btn btn--solid viewer-panel__cta" onClick={() => jumpTo(explore.start)}><Walk /> Start exploring</button>
+            <button className={`btn ${guide ? 'viewer-panel__cta--second' : 'btn--solid'} viewer-panel__cta`} onClick={() => jumpTo(explore.start)}><Walk /> Walk freely</button>
           )}
           <p className="viewer-panel__sub">Go to</p>
           <p className="viewer-panel__group">In the building</p>
@@ -674,6 +795,9 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
         {!currentFinish.original && (
           <p className="viewer__study" role="status">Material study · not part of her design</p>
         )}
+        {guideOn && guide && (
+          <GuideCard stops={guide.stops} at={guideAt} touch={touchOnly} onGo={goStop} />
+        )}
         {exploring && explore && (
           <div className="viewer-explore" role="group" aria-label="Exploring">
             <div className="viewer-tour__text" aria-live="polite">
@@ -699,7 +823,10 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
             </div>
           </div>
         )}
-        {touring || exploring ? null : active ? (
+        {!guideOn && !touring && !exploring && guide && (
+          <button className="viewer__cta" onClick={startGuide}><Play /> Take the tour</button>
+        )}
+        {touring || exploring || guideOn ? null : active ? (
           <div className="viewer__zoom" role="group" aria-label="Zoom">
             <span className="viewer__keys" aria-hidden="true">Arrow keys rotate · + / − zoom</span>
             <button className="tool" onClick={() => dolly(0.8)} aria-label="Zoom in"><Plus /></button>
@@ -715,6 +842,44 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
       {zoom && (
         <ZoomViewer items={zoom.items} index={zoom.index} onIndex={(index) => setZoom({ ...zoom, index })} onClose={() => setZoom(null)} />
       )}
+    </div>
+  );
+}
+
+/** The tour's caption and controls: count, stop name, her words for it, Back / Next and a dot per stop. Swipe it sideways to move. */
+function GuideCard({ stops, at, touch, onGo }: { stops: { label: string; caption: string }[]; at: number; touch: boolean; onGo: (i: number) => void }) {
+  const flick = useRef<{ x: number; y: number; t: number } | null>(null);
+  const stop = stops[at];
+  return (
+    <div
+      className="viewer-guide"
+      role="group"
+      aria-label="Guided tour"
+      onPointerDown={(e) => { flick.current = { x: e.clientX, y: e.clientY, t: performance.now() }; }}
+      onPointerUp={(e) => {
+        const f = flick.current; flick.current = null;
+        if (!f || (e.target as HTMLElement).closest('button')) return;
+        const dx = e.clientX - f.x, dy = e.clientY - f.y;
+        if (performance.now() - f.t < 450 && Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)) onGo(at + (dx < 0 ? 1 : -1));
+      }}
+    >
+      <div className="viewer-guide__text" aria-live="polite">
+        <p className="viewer-tour__count">{String(at + 1).padStart(2, '0')} / {String(stops.length).padStart(2, '0')}</p>
+        <p className="viewer-guide__label">{stop.label}</p>
+        <p className="viewer-guide__caption">{stop.caption}</p>
+      </div>
+      <div className="viewer-guide__nav">
+        <button className="tool" onClick={() => onGo(at - 1)} disabled={at === 0} aria-label="Back: previous stop"><Prev /></button>
+        <ol className="viewer-guide__dots" aria-label="Stops">
+          {stops.map((s, i) => (
+            <li key={s.label}>
+              <button className={i === at ? 'is-on' : ''} aria-current={i === at ? 'step' : undefined} aria-label={`Stop ${i + 1}: ${s.label}`} title={s.label} onClick={() => onGo(i)} />
+            </li>
+          ))}
+        </ol>
+        <button className="tool" onClick={() => onGo(at + 1)} disabled={at === stops.length - 1} aria-label="Next stop"><Next /></button>
+      </div>
+      <p className="viewer-guide__help">{touch ? 'Drag to look round · swipe for the next stop' : 'Drag to look round · ← → next and back · Esc ends the tour'}</p>
     </div>
   );
 }

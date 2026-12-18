@@ -2,6 +2,8 @@ import type { ExploreDef, TourShot, Vec3, ViewerConfig } from '../types';
 import { RioMassing, RioSite } from './RioMassing';
 import { DECK_TOP, deg, ENTRANCE, polar, VISITOR } from './layout';
 import { DECK_Y, DRUMS, PARK_Y, ROADS, ROOF_Y, SPOTS, STATUE } from './glbLayout';
+import guide from './tour.json';
+import type { GuideData } from '../tourPath';
 
 const { admin, lobby, exhibit } = VISITOR;
 const c: Vec3 = [27, 2.5, -21];
@@ -174,6 +176,7 @@ export const rioViewer: ViewerConfig = {
   defaultFinish: 'original',
   glbInfoPoints,
   explore: glbExplore,
+  guide: guide as unknown as GuideData,
   infoPoints: [
     { id: 'admin', position: [admin.x - 3, 5.2, admin.z], title: 'Administrative Office', source: 'Proposed Visitor’s Center Floor Plan, p.11' },
     { id: 'reception', position: [lobby.x, 5.0, lobby.z], title: 'Reception/Information Desk', source: 'Proposed Visitor’s Center Floor Plan, p.11' },

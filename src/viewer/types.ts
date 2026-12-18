@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { Plane } from 'three';
+import type { GuideData } from './tourPath';
 
 export type Vec3 = [number, number, number];
 
@@ -105,6 +106,8 @@ export interface ViewerConfig {
   minDistance: number;
   maxDistance: number;
   feature?: FeatureDef;
+  /** Guided tour of her own model: stops in order, with routes checked clear of walls and trees. */
+  guide?: GuideData;
   /** Slow walkthrough of the building's corners and rooms. */
   tour?: { label: string; note: string; glbNote?: string; shots: TourShot[]; glbShots?: TourShot[] };
   /** Free exploring with her own model; shown instead of the walkthrough. */

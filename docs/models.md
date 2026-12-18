@@ -82,3 +82,41 @@ blocks, the faded ground, trees, bushes, interior light and the roof over the mi
 drawn by the site (`src/viewer/rio/GlbSite.tsx`). Positions of her model (drums, rooms, streets)
 are in `src/viewer/rio/glbLayout.ts`; its views, walkthrough stops and information points are the
 `glb*` entries in `src/viewer/rio/config.ts`.
+
+### Planting on the ground (`scripts/sketchup/seat-planting.mjs`)
+
+Her trees and bushes are Enscape placeholders whose pivots sit at their base (checked: within 4 cm;
+20 cm for three tree kinds), so a placeholder's height is where she stood the plant. Plants floated
+for two reasons:
+
+- **Fixed height from the wrong surface:** when the park ground was added (`park-ground.mjs`), each
+  plant was set to the highest of her surfaces in its 0.5 m grid cell, up to 0.6 m above it. Kerbs,
+  planter rims and bench seats won, lifting plants beside them 0.17-0.56 m off their soil.
+- **No base under them:** at the statue plaza her placeholders stand 0.85-2.16 m up over street
+  paving, with nothing under them in her model.
+
+The script grounds each plant with a ray straight down against ground and paving only: grass and
+soil always count; a hard surface counts when it is wide (surface within 3 cm at three of four
+points 0.35 m round the hit), so kerbs, rims and seats are passed through. A plant moves only when
+its lowest point is more than 2 cm above that surface, nothing solid lies between, and its foliage
+would not run into a wall. Where a higher rim stands within 2 m, the plant is in a planter missing
+its fill (the planter along F. Concepcion has a 0.09 m floor and 2.15 m walls): it keeps her height
+and the site fills the planter under it (`beds`). Planting beside the visitor's center is left as it
+was. Her six hedge modules are drawn to their footprint from the soil up; bushes next to walls are
+kept to the room they have. Street lights, a statue and ornaments that the placeholder names had put
+in the tree list ("Street" contains "tree") are dropped.
+
+    py -E -P scripts/sketchup/plant-proxies.py <dae> <boxes.json> work/plants   # proxies.json: names and extents
+    node scripts/sketchup/seat-planting.mjs work/plants/proxies.json --from=<planting before> --write
+
+Result: 1,060 plants already on the ground, 108 beside the building left alone, 160 grounded,
+23 kept in planters with fill added, 5 held (something solid or a wall below), 63 non-plants dropped.
+
+### Guided tour (`src/viewer/rio/tour.json`, `scripts/sketchup/check-tour.mjs`)
+
+The tour's stops are the Go To places in order; the camera flies between them along routes stored
+in `tour.json` (forward order, reversed for Back). `check-tour.mjs` samples every move between every
+pair of stops (neighbours and dot jumps, both ways: 72 moves) along the curve the viewer flies and
+casts five rays per step against her model, and tests the site's trees and bushes as generous
+shapes. All 72 are clear; the only wall passed is her glazed entrance door, which her model draws
+closed and free walking already treats as open. Run it after changing the model, planting or routes.

@@ -195,3 +195,47 @@
 .hotspot:focus-visible { outline: 2px solid #fff; outline-offset: 0; border-radius: 50%; box-shadow: 0 0 0 4px var(--ink); }
 @media (max-width: 600px) { .tool { width: 2.75rem; height: 2.75rem; } .viewer__toolbar { flex-wrap: wrap; } }
 .tool:disabled { opacity: 0.4; cursor: default; }
+
+/* guided tour: the main action, its caption card and the cross-fade */
+.viewer__cta {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 0.55rem; min-height: 2.75rem; padding: 0 1.2rem;
+  border: 0; border-radius: 999px; cursor: pointer; background: var(--ink); color: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 500;
+}
+.viewer__cta svg { width: 0.95rem; height: 0.95rem; }
+.viewer__cta:hover { background: #000; }
+.viewer__cta + .viewer__hint { margin-left: 0.5rem; }
+.viewer-panel__cta--second { margin-top: 0.5rem; }
+.viewer-guide {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.5rem 1rem; width: min(40rem, 100%); box-sizing: border-box;
+  padding: 0.8rem 0.8rem 0.7rem 1.1rem; border-radius: 0.6rem; background: rgba(255, 255, 255, 0.95); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+  touch-action: pan-y;
+}
+.viewer-guide__text { min-width: 0; }
+.viewer-guide__label { margin: 0.15rem 0 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 500; }
+.viewer-guide__caption { margin: 0.3rem 0 0; font-size: 0.8rem; line-height: 1.45; color: var(--ink-soft); }
+.viewer-guide__nav { display: flex; align-items: center; gap: 0.4rem; }
+.viewer-guide__dots { display: flex; gap: 0; margin: 0; padding: 0; list-style: none; }
+.viewer-guide__dots button {
+  display: grid; place-items: center; width: 1.25rem; height: 2.75rem; padding: 0; border: 0; background: none; cursor: pointer;
+}
+.viewer-guide__dots button::after { content: ''; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: rgba(51, 51, 51, 0.28); transition: background 0.2s, transform 0.2s; }
+.viewer-guide__dots button:hover::after { background: rgba(51, 51, 51, 0.6); }
+.viewer-guide__dots button.is-on::after { background: var(--ink); transform: scale(1.35); }
+.viewer-guide__help { grid-column: 1 / -1; margin: 0; font-size: 0.68rem; color: var(--ink-soft); }
+.viewer__fade {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none;
+  opacity: 0; transition: opacity 0.7s ease;
+}
+.viewer__fade.is-on { opacity: 1; transition: none; }
+@media (max-width: 600px) {
+  .viewer-guide { position: absolute; left: 0; right: 0; bottom: 0; width: auto; grid-template-columns: 1fr; padding: 0.7rem 0.7rem 0.6rem 0.9rem; }
+  .viewer-guide__nav { justify-content: space-between; }
+  .viewer-guide__caption { font-size: 0.76rem; }
+  .viewer__cta + .viewer__hint { display: none; }
+}
+/* the tour's cross-fade is what replaces flying under reduced motion, so it keeps its fade there */
+@media (prefers-reduced-motion: reduce) {
+  .viewer__fade { transition-duration: 0.7s !important; }
+  .viewer__fade.is-on { transition-duration: 0s !important; }
+}

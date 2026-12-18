@@ -195,6 +195,20 @@ function clump(seed: number) {
   return g;
 }
 
+/**
+ * Foliage that sits on the soil: a clump whose underside is cut flat and moved to y = 0, so a bush
+ * or hedge set at the ground's height touches it all round instead of resting on a rounded tip.
+ */
+function groundedClump(seed: number) {
+  const g = clump(seed);
+  const p = g.attributes.position;
+  let top = -Infinity;
+  for (let i = 0; i < p.count; i++) { const y = Math.max(p.getY(i), -0.55); p.setY(i, y + 0.55); top = Math.max(top, y + 0.55); }
+  g.scale(1, 1 / top, 1);     // 0 at the soil, 1 at the top
+  g.computeVertexNormals();
+  return g;
+}
+
 interface TreeSpec { x: number; y: number; z: number; s: number; a: number; h: number }
 const GREENS = ['#4d7232', '#5b8238', '#678f40', '#466b30', '#72974a', '#55783a'];
 
@@ -210,7 +224,7 @@ function Planting({ quality }: { quality: Quality }) {
     // bushes that her placeholders put against (or through) the glass and timber drums are moved out to clear them
     const bushes = (planting.bushes as number[][])
       .filter((_, i) => i % (quality === 'high' ? 1 : 3) === 0)
-      .map(([x, y, z]) => {
+      .map(([x, y, z, ...rest]) => {
         for (const d of Object.values(DRUMS)) {
           const dist = Math.hypot(x - d.x, z - d.z);
           if (dist < d.r + 0.75) {
@@ -219,24 +233,50 @@ function Planting({ quality }: { quality: Quality }) {
             return { x: d.x + (x - d.x) * k, y, z: d.z + (z - d.z) * k, s: 0.35 + rnd() * 0.25 };
           }
         }
-        return { x, y, z, s: 0.35 + rnd() * 0.3 };
+        // a 4th value is the room to the nearest wall: foliage spreads 1.35 x scale, kept inside it
+        const s = 0.35 + rnd() * 0.3, room = rest[0];
+        return { x, y, z, s: room ? Math.min(s, room / 1.4) : s };
       })
       .filter((b): b is { x: number; y: number; z: number; s: number } => !!b);
     return { trees, bushes };
   }, [quality]);
-  return <InstancedTrees trees={trees} bushes={bushes} />;
+  // hedge modules: [centre x, ground y, centre z, length, depth, height, angle in degrees]
+  const hedges = (planting.hedges ?? []) as number[][];
+  // planters whose fill is missing from her model: soil under the plants she set in them
+  const beds = (planting.beds ?? []) as number[][];
+  return (
+    <>
+      <InstancedTrees trees={trees} bushes={bushes} hedges={hedges} />
+      <PlanterFill beds={beds} />
+    </>
+  );
+}
+
+/** Planted soil filling a planter to the height her plants stand at: discs that merge along a bed. */
+function PlanterFill({ beds }: { beds: number[][] }) {
+  const ref = useRef<InstancedMesh>(null);
+  const mat = useMemo(() => new MeshStandardMaterial({ map: grass([0.6, 0.6]), color: '#8f9a6c', roughness: 1 }), []);
+  const geo = useMemo(() => new CylinderGeometry(1, 1, 0.12, 24).translate(0, -0.06, 0), []);
+  useLayoutEffect(() => {
+    const m = new Matrix4();
+    beds.forEach(([x, y, z, r], i) => ref.current!.setMatrixAt(i, m.makeScale(r, 1, r).setPosition(x, y, z)));
+    ref.current!.count = beds.length;
+    ref.current!.instanceMatrix.needsUpdate = true;
+  }, [beds]);
+  return <instancedMesh ref={ref} args={[geo, mat, Math.max(1, beds.length)]} receiveShadow />;
 }
 
 const CLUMPS = 7;
-function InstancedTrees({ trees, bushes }: { trees: TreeSpec[]; bushes: Array<{ x: number; y: number; z: number; s: number }> }) {
+function InstancedTrees({ trees, bushes, hedges }: { trees: TreeSpec[]; bushes: Array<{ x: number; y: number; z: number; s: number }>; hedges: number[][] }) {
   const trunk = useRef<InstancedMesh>(null), branch = useRef<InstancedMesh>(null);
   const crowns = [useRef<InstancedMesh>(null), useRef<InstancedMesh>(null), useRef<InstancedMesh>(null)];
-  const bush = useRef<InstancedMesh>(null);
+  const bush = useRef<InstancedMesh>(null), hedge = useRef<InstancedMesh>(null);
   const geo = useMemo(() => ({
     clumps: [clump(1.3), clump(4.1), clump(7.7)],
     trunk: new CylinderGeometry(0.09, 0.2, 1, 7).translate(0, 0.5, 0),
     branch: new CylinderGeometry(0.04, 0.08, 1, 5).translate(0, 0.5, 0),
-    bush: clump(2.2),
+    bush: groundedClump(2.2),
+    hedge: groundedClump(5.1),
   }), []);
   const mats = useMemo(() => ({
     bark: new MeshStandardMaterial({ color: '#5a4a3c', roughness: 1 }),
@@ -272,14 +312,21 @@ function InstancedTrees({ trees, bushes }: { trees: TreeSpec[]; bushes: Array<{ 
     });
     crowns.forEach((r, k) => { r.current!.count = counts[k]; });
     bushes.forEach((b, i) => {
-      m.compose(v.set(b.x, b.y + b.s * 0.45, b.z), q.setFromEuler(e.set(0, i, 0)), sc.set(b.s * 1.35, b.s, b.s * 1.35)); bush.current!.setMatrixAt(i, m);
+      // base on the soil (2 cm into it), as tall as the old rounded bush reached above it
+      m.compose(v.set(b.x, b.y - 0.02, b.z), q.setFromEuler(e.set(0, i, 0)), sc.set(b.s * 1.35, b.s * 1.35, b.s * 1.35)); bush.current!.setMatrixAt(i, m);
       bush.current!.setColorAt(i, c.set(GREENS[(i * 7) % GREENS.length]));
     });
-    [trunk, branch, bush, ...crowns].forEach((r) => {
+    // hedges fill their module's footprint and height, from the soil up
+    hedges.forEach(([x, y, z, len, dep, h, deg], i) => {
+      m.compose(v.set(x, y - 0.02, z), q.setFromEuler(e.set(0, (deg * Math.PI) / 180, 0)), sc.set(len / 2, h + 0.02, dep / 2)); hedge.current!.setMatrixAt(i, m);
+      hedge.current!.setColorAt(i, c.set(GREENS[(i * 3) % GREENS.length]));
+    });
+    hedge.current!.count = hedges.length; bush.current!.count = bushes.length;
+    [trunk, branch, bush, hedge, ...crowns].forEach((r) => {
       r.current!.instanceMatrix.needsUpdate = true;
       if (r.current!.instanceColor) r.current!.instanceColor.needsUpdate = true;
     });
-  }, [trees, bushes, layout]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [trees, bushes, hedges, layout]); // eslint-disable-line react-hooks/exhaustive-deps
   const max = trees.length * CLUMPS;
   return (
     <group name="planting">
@@ -287,6 +334,7 @@ function InstancedTrees({ trees, bushes }: { trees: TreeSpec[]; bushes: Array<{ 
       <instancedMesh ref={branch} args={[geo.branch, mats.bark, Math.max(1, trees.length * 3)]} castShadow />
       {crowns.map((r, k) => <instancedMesh key={k} ref={r} args={[geo.clumps[k], mats.leaf, Math.max(1, max)]} castShadow receiveShadow />)}
       <instancedMesh ref={bush} args={[geo.bush as BufferGeometry, mats.leaf, Math.max(1, bushes.length)]} castShadow receiveShadow />
+      <instancedMesh ref={hedge} args={[geo.hedge as BufferGeometry, mats.leaf, Math.max(1, hedges.length)]} castShadow receiveShadow />
     </group>
   );
 }
