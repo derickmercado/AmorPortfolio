@@ -1,4 +1,4 @@
-import type { TourShot, Vec3, ViewerConfig } from '../types';
+import type { ExploreDef, TourShot, Vec3, ViewerConfig } from '../types';
 import { RioMassing, RioSite } from './RioMassing';
 import { DECK_TOP, deg, ENTRANCE, polar, VISITOR } from './layout';
 import { DECK_Y, DRUMS, ROADS, ROOF_Y, SPOTS } from './glbLayout';
@@ -124,6 +124,33 @@ const glbInfoPoints = [
     view: { position: P(78, 22, 22), target: P(62, 0, fc) } },
 ];
 
+/**
+ * Free exploring of her model, instead of the walkthrough. Rooms come from the walkthrough's
+ * stops; places in the park follow the legend of her site plan (pp. 8-9).
+ */
+// her park floor is at street level (her export leaves it out; the site's grass stands in); a long
+// planter wall runs along its F. Concepcion edge, so each place stands inside it, on open ground
+const park = (id: string, label: string, x: number, z: number, lookAt: Vec3) => ({ id, label, group: 'park' as const, position: P(x, eyeIn, z), look: lookAt });
+// where exploring starts differs from the walkthrough's camera: at the foot of the curved stair
+// (it climbs north round the glass drum, from about 0.3 m to the deck at 4.05 m), so you can walk up it
+const exploreAt: Record<string, { position: Vec3; look: Vec3 }> = {
+  stair: { position: P(44.4, eyeIn + 0.3, -14.6), look: P(46.2, 3.0, -19) },
+};
+const glbExplore: ExploreDef = {
+  start: 'street',
+  doors: [[sp.door.x, sp.door.z, 1.6]],   // her glazed entrance doors are drawn closed
+  places: [
+    ...glbShots.filter((s) => s.id !== 'aerial').map((s) => ({ id: s.id, label: s.label, group: 'building' as const, position: exploreAt[s.id]?.position ?? s.from.position, look: exploreAt[s.id]?.look ?? s.from.target })),
+    park('park-walk', 'Into the park', 12, 3, P(70, 1.6, 5)),
+    park('plaza', 'Plaza (statue)', 31, 3, P(31, 1.2, 12)),
+    park('bath', 'Public bathroom', 66, 8, P(52.5, 1.8, 13.8)),
+    park('fountain', 'Fountain', 99, 4, P(99, 1, 10)),
+    park('playground', 'Playground', 202, 6, P(202, 1, 14)),
+    park('recreation', 'Recreational area', 284, 6, P(284, 1, 14)),
+  ],
+  note: 'Walk anywhere in her model and the park. Walls and glass stop you, except at doors; turn on walking through walls to reach rooms behind closed doors. Streets, neighbours and trees are drawn by this site.',
+};
+
 export const rioViewer: ViewerConfig = {
   slug: 'rio-verde-center',
   glb: '/models/rio-verde-center.glb',
@@ -144,6 +171,7 @@ export const rioViewer: ViewerConfig = {
   ],
   defaultFinish: 'original',
   glbInfoPoints,
+  explore: glbExplore,
   infoPoints: [
     { id: 'admin', position: [admin.x - 3, 5.2, admin.z], title: 'Administrative Office', source: 'Proposed Visitor’s Center Floor Plan, p.11' },
     { id: 'reception', position: [lobby.x, 5.0, lobby.z], title: 'Reception/Information Desk', source: 'Proposed Visitor’s Center Floor Plan, p.11' },

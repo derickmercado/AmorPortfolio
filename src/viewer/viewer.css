@@ -142,6 +142,18 @@
   border-radius: 0.6rem; background: rgba(255, 255, 255, 0.94); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
 }
 .viewer-tour__text { min-width: 0; flex: 1 1 auto; }
+/* exploring: fixed width like the walkthrough player; a small pad for walking on touch screens */
+.viewer-explore {
+  display: flex; align-items: center; gap: 0.9rem; width: min(36rem, 100%); box-sizing: border-box; padding: 0.6rem 0.6rem 0.6rem 1rem;
+  border-radius: 0.6rem; background: rgba(255, 255, 255, 0.94); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+}
+.viewer-explore__pad { display: flex; gap: 0.3rem; flex: none; }
+.viewer-explore__pad .tool { touch-action: none; user-select: none; -webkit-user-select: none; }
+.tool--text { width: auto; padding: 0 0.7rem; font-size: 0.68rem; letter-spacing: var(--track-mid); text-transform: uppercase; }
+.viewer-panel__sub { margin: 1rem 0 0; font-size: 0.65rem; letter-spacing: var(--track-mid); text-transform: uppercase; color: var(--tan-text); }
+.viewer-panel__group { margin: 0.7rem 0 0; font-size: 0.72rem; font-weight: 500; }
+.viewer-tour-list--plain { margin-top: 0.3rem; }
+.viewer-tour-list--plain button::before { content: none; }
 .viewer-tour__label, .viewer-tour__source { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .viewer-tour__count { margin: 0; font-size: 0.65rem; letter-spacing: var(--track-mid); text-transform: uppercase; color: var(--tan-text); font-variant-numeric: tabular-nums; }
 .viewer-tour__label { margin: 0.15rem 0 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 500; }
@@ -156,6 +168,8 @@
 .viewer-tour-list button:hover { color: var(--tan-text); }
 @media (max-width: 600px) {
   .viewer-tour { position: absolute; left: 0; right: 0; bottom: 3.6rem; width: auto; }
+  .viewer-explore { position: absolute; left: 0; right: 0; bottom: 0; width: auto; flex-direction: column; align-items: stretch; gap: 0.5rem; }
+  .viewer-explore__pad { justify-content: space-between; }
 }
 
 .viewer__study {

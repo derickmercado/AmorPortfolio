@@ -6,14 +6,15 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { CatmullRomCurve3, Plane, Spherical, Vector3 } from 'three';
 import gsap from 'gsap';
 import type { Project, PortfolioImage } from '../content/types';
-import type { ViewerConfig } from './types';
+import type { ExplorePlace, ViewerConfig } from './types';
 import { Scene, type Quality } from './Scene';
 import { Picture } from '../components/Picture';
 import { ZoomViewer } from '../components/ZoomViewer';
-import { Close, Cube, Exit, Explode, Film, Info, Minus, Next, Pause, Play, Plus, Prev, Sheets, Slice, Steps, Stop, Swatch, Track } from '../components/Icons';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Close, Cube, Exit, Explode, Film, Ghost, Info, Minus, Next, Pause, Play, Plus, Prev, Sheets, Slice, Steps, Stop, Swatch, Track, Walk } from '../components/Icons';
+import type { ExploreInput } from './Explore';
 import './viewer.css';
 
-type PanelId = 'views' | 'section' | 'materials' | 'drawings' | 'info' | 'feature' | 'tour';
+type PanelId = 'views' | 'section' | 'materials' | 'drawings' | 'info' | 'feature' | 'tour' | 'explore';
 
 interface Props {
   project: Project;
@@ -48,6 +49,23 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
   const views = useMemo(() => (glb && config.glbViews ? config.glbViews : config.views), [config, glb]);
   const infoPoints = useMemo(() => (glb && config.glbInfoPoints ? config.glbInfoPoints : config.infoPoints), [config, glb]);
   const [view, setView] = useState(config.defaultView);
+  // free exploring of her model (see below)
+  const explore = glb ? config.explore : undefined;
+  const [exploring, setExploring] = useState(false);
+  const [exploreReady, setExploreReady] = useState(false);
+  const [ghost, setGhost] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [jump, setJump] = useState<{ place: ExplorePlace; n: number } | null>(null);
+  const exploreInput = useRef<ExploreInput>({ forward: 0, strafe: 0, turn: 0, run: false });
+  /** Hand the camera back to the orbit controls (a preset view or an information point was chosen). */
+  const leaveExplore = () => {
+    setExploring(false);
+    setJump(null);
+    setGhost(false);
+    setRunning(false);
+    Object.assign(exploreInput.current, { forward: 0, strafe: 0, turn: 0, run: false });
+    if (controls.current) controls.current.enabled = true;
+  };
   const [cut, setCut] = useState<{ mode: string; value: number } | null>(null);
   const [showInfo, setShowInfo] = useState(false);
   const [selectedInfo, setSelectedInfo] = useState<string | null>(null);
@@ -88,6 +106,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
     const c = controls.current;
     const v = views.find((x) => x.id === id);
     if (!c || !v) return;
+    leaveExplore();
     const cam = c.object;
     const d = reducedMotion() ? 0 : 1.4;
     const [px, py, pz] = framed(v.position, v.target);
@@ -204,6 +223,30 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
   useEffect(() => () => { tourTween.current?.kill(); }, []);
   const touring = tourAt !== null;
 
+  /* ------------------------------------- free exploring (her own model) */
+  // Walk anywhere in her model and the park, instead of following the walkthrough.
+  const jumpTo = (id: string) => {
+    const place = explore?.places.find((p) => p.id === id);
+    const c = controls.current;
+    if (!place || !c) return;
+    gsap.killTweensOf([c.object.position, c.target]);
+    c.enabled = false;
+    setExploring(true);
+    setActive(true);
+    setInteracting(true);
+    setPanel(null);
+    setJump((j) => ({ place, n: (j?.n ?? 0) + 1 }));
+    root.current?.focus({ preventScroll: true });
+  };
+  const stopExplore = useCallback(() => { flyTo(config.defaultView); }, [flyTo, config.defaultView]); // flyTo leaves explore mode
+  /** On-screen pad: hold a button to keep moving. */
+  const hold = (axis: 'forward' | 'strafe' | 'turn', value: number) => ({
+    onPointerDown: (e: React.PointerEvent) => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); exploreInput.current[axis] = value; },
+    onPointerUp: () => { exploreInput.current[axis] = 0; },
+    onPointerCancel: () => { exploreInput.current[axis] = 0; },
+    onLostPointerCapture: () => { exploreInput.current[axis] = 0; },
+  });
+
   /** Keyboard orbit while the viewer is active: arrows rotate, +/- zoom. */
   const orbitBy = (dAzimuth: number, dPolar: number) => {
     const c = controls.current;
@@ -217,6 +260,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
     c.update();
   };
   const onViewerKey = (e: React.KeyboardEvent) => {
+    if (exploring) return; // walking keys are read by the explore controls
     if (touring && tour) {
       if (e.key === 'ArrowRight' && tourAt! + 1 < shots.length) { goShot(tourAt! + 1, tourPlaying); e.preventDefault(); }
       if (e.key === 'ArrowLeft' && tourAt! > 0) { goShot(tourAt! - 1, tourPlaying); e.preventDefault(); }
@@ -256,6 +300,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
     setSelectedInfo(id);
     setPanel(null);
     if (!p || !c) return;
+    leaveExplore();
     const v = p.view ?? { position: [p.position[0] + 12, p.position[1] + 9, p.position[2] + 12] as [number, number, number], target: p.position };
     const d = reducedMotion() ? 0 : 1.4;
     const [px, py, pz] = framed(v.position, v.target);
@@ -274,7 +319,8 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || zoom) return;
-      if (touring) stopTour();
+      if (exploring) stopExplore();
+      else if (touring) stopTour();
       else if (riding) stopRide();
       else if (panel) setPanel(null);
       else if (active) setActive(false);
@@ -282,7 +328,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
-  }, [active, panel, zoom, riding, stopRide, touring, stopTour]);
+  }, [active, panel, zoom, riding, stopRide, touring, stopTour, exploring, stopExplore]);
 
   // Opened with the keyboard: the button that opened it is gone, so take focus.
   useEffect(() => {
@@ -309,7 +355,8 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
     ...(finishes.length > 1 ? [{ id: 'materials' as const, label: 'Materials and clay mode', icon: <Swatch /> }] : []),
     ...(drawings.length ? [{ id: 'drawings' as const, label: 'Drawings', icon: <Sheets /> }] : []),
     ...(infoPoints.length ? [{ id: 'info' as const, label: 'Information points', icon: <Info /> }] : []),
-    ...(tour ? [{ id: 'tour' as const, label: tour.label, icon: <Film /> }] : []),
+    ...(explore ? [{ id: 'explore' as const, label: 'Explore', icon: <Walk /> }]
+      : tour ? [{ id: 'tour' as const, label: tour.label, icon: <Film /> }] : []),
     ...(feature && (!glb || feature.kind === 'ride') ? [{ id: 'feature' as const, label: feature.label, icon: feature.kind === 'steps' ? <Steps /> : feature.kind === 'modules' ? <Explode /> : <Track /> }] : []),
   ];
 
@@ -344,8 +391,9 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
           onSelectInfo={selectInfo}
           active={active}
           touchOnly={touchOnly}
-          autoOrbit={orbitOn && !interacting && !active && !cut && !riding && !touring}
-          locked={riding || touring}
+          autoOrbit={orbitOn && !interacting && !active && !cut && !riding && !touring && !exploring}
+          locked={riding || touring || exploring}
+          explore={exploring ? { input: exploreInput, jump, ghost, doors: explore?.doors ?? [], onReady: () => setExploreReady(true) } : null}
           feature={featureValue}
           quality={quality}
           onControls={onControls}
@@ -387,6 +435,11 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
             {orbitOn ? <Pause /> : <Play />}
           </button>
         </div>
+        {exploring && (
+          <button className="viewer__exit" onClick={stopExplore}>
+            <Stop /> End exploring <span className="viewer__kbd">Esc</span>
+          </button>
+        )}
         {touring && (
           <button className="viewer__exit" onClick={stopTour}>
             <Stop /> End walkthrough <span className="viewer__kbd">Esc</span>
@@ -397,7 +450,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
             <Stop /> Stop ride <span className="viewer__kbd">Esc</span>
           </button>
         )}
-        {active && !riding && !touring && (
+        {active && !riding && !touring && !exploring && (
           <button className="viewer__exit" onClick={() => setActive(false)}>
             <Exit /> Exit 3D <span className="viewer__kbd">Esc</span>
           </button>
@@ -529,6 +582,29 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
         </div>
       )}
 
+      {panel === 'explore' && explore && (
+        <div className="viewer-panel" id="viewer-panel-explore" role="group" aria-label="Explore">
+          <p className="viewer-panel__title">Explore</p>
+          {!exploring && (
+            <button className="btn btn--solid viewer-panel__cta" onClick={() => jumpTo(explore.start)}><Walk /> Start exploring</button>
+          )}
+          <p className="viewer-panel__sub">Go to</p>
+          <p className="viewer-panel__group">In the building</p>
+          <ul className="viewer-tour-list viewer-tour-list--plain">
+            {explore.places.filter((p) => p.group === 'building').map((p) => (
+              <li key={p.id}><button onClick={() => jumpTo(p.id)}>{p.label}</button></li>
+            ))}
+          </ul>
+          <p className="viewer-panel__group">In the park</p>
+          <ul className="viewer-tour-list viewer-tour-list--plain">
+            {explore.places.filter((p) => p.group === 'park').map((p) => (
+              <li key={p.id}><button onClick={() => jumpTo(p.id)}>{p.label}</button></li>
+            ))}
+          </ul>
+          <p className="viewer-panel__note">{explore.note}</p>
+        </div>
+      )}
+
       {panel === 'tour' && tour && (
         <div className="viewer-panel" id="viewer-panel-tour" role="group" aria-label={tour.label}>
           <p className="viewer-panel__title">{tour.label}</p>
@@ -598,7 +674,26 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
         {!currentFinish.original && (
           <p className="viewer__study" role="status">Material study · not part of her design</p>
         )}
-        {touring ? null : active ? (
+        {exploring && explore && (
+          <div className="viewer-explore" role="group" aria-label="Exploring">
+            <div className="viewer-tour__text" aria-live="polite">
+              <p className="viewer-tour__count">{exploreReady ? 'Exploring' : 'Preparing walls and floors…'}</p>
+              <p className="viewer-tour__label">{jump?.place.label ?? 'Her model'}</p>
+              <p className="viewer-tour__source">{touchOnly ? 'Hold the arrows to walk · drag to look' : 'W A S D or arrows to walk · drag to look · Shift to run'}</p>
+            </div>
+            <div className="viewer-explore__pad">
+              <button className="tool" aria-label="Turn left" title="Turn left" {...hold('turn', 1)}><ArrowLeft /></button>
+              <button className="tool" aria-label="Walk forward" title="Walk forward" {...hold('forward', 1)}><ArrowUp /></button>
+              <button className="tool" aria-label="Walk back" title="Walk back" {...hold('forward', -1)}><ArrowDown /></button>
+              <button className="tool" aria-label="Turn right" title="Turn right" {...hold('turn', -1)}><ArrowRight /></button>
+              <button className={`tool tool--text${running ? ' is-on' : ''}`} aria-pressed={running} title="Run"
+                onClick={() => { exploreInput.current.run = !running; setRunning(!running); }}>Run</button>
+              <button className={`tool${ghost ? ' is-on' : ''}`} aria-pressed={ghost} aria-label="Walk through walls" title="Walk through walls"
+                onClick={() => setGhost((g) => !g)}><Ghost /></button>
+            </div>
+          </div>
+        )}
+        {touring || exploring ? null : active ? (
           <div className="viewer__zoom" role="group" aria-label="Zoom">
             <span className="viewer__keys" aria-hidden="true">Arrow keys rotate · + / − zoom</span>
             <button className="tool" onClick={() => dolly(0.8)} aria-label="Zoom in"><Plus /></button>

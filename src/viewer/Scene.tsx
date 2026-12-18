@@ -4,7 +4,8 @@ import { Html, OrbitControls, useGLTF } from '@react-three/drei';
 import { Atmosphere, SunLight, type Quality } from './shared';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { Fog, Mesh, MeshStandardMaterial, type Material, type Plane } from 'three';
-import type { CameraView, InfoPoint, ViewerConfig } from './types';
+import type { CameraView, ExplorePlace, InfoPoint, ViewerConfig } from './types';
+import { ExploreControls, type ExploreInput } from './Explore';
 
 useGLTF.setDecoderPath('/draco/');
 
@@ -24,8 +25,10 @@ interface SceneProps {
   active: boolean;
   touchOnly: boolean;
   autoOrbit: boolean;
-  /** Camera driven by a ride or walkthrough: keep the orbit controls off. */
+  /** Camera driven by a ride, walkthrough or exploring: keep the orbit controls off. */
   locked?: boolean;
+  /** Free first-person exploring of her model, when on. */
+  explore?: { input: React.RefObject<ExploreInput>; jump: { place: ExplorePlace; n: number } | null; ghost: boolean; doors: Array<[number, number, number]>; onReady: () => void } | null;
   quality: Quality;
   feature?: number;
   onControls: (c: OrbitControlsImpl) => void;
@@ -115,6 +118,11 @@ export function Scene(props: SceneProps) {
           ? <GlbModel url={config.glb} finish={finish} clippingPlanes={clippingPlanes} />
           : <Massing finish={finish} clippingPlanes={clippingPlanes} feature={props.feature} />}
       </Suspense>
+      {props.explore && glb && (
+        <Suspense fallback={null}>
+          <ExploreControls url={config.glb} {...props.explore} />
+        </Suspense>
+      )}
       {props.showInfo && <Hotspots points={props.infoPoints} selected={props.selectedInfo} onSelect={props.onSelectInfo} />}
 
       <OrbitControls

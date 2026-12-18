@@ -26,3 +26,6 @@ export const Stop = () => <svg {...base}><rect x="6.5" y="6.5" width="11" height
 export const Film = () => <svg {...base}><rect x="3" y="7" width="12.5" height="10" rx="1" /><path d="M15.5 10.5l5-3v9l-5-3z" /></svg>;
 export const Prev = () => <svg {...base}><path d="M17 6l-8 6 8 6zM6.5 6v12" /></svg>;
 export const Next = () => <svg {...base}><path d="M7 6l8 6-8 6zM17.5 6v12" /></svg>;
+export const Walk = () => <svg {...base}><circle cx="13" cy="4.5" r="1.6" /><path d="M10.5 21l2.2-6-2.7-2.5 1.2-4.5 3.3 2.8 3 .7M12.7 15l3 6M11.2 8L7.5 10l-1.5 3.5" /></svg>;
+export const Ghost = () => <svg {...base}><path d="M6 20V10a6 6 0 0 1 12 0v10l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5z" /><path d="M10 10.5v.5M14 10.5v.5" /></svg>;
+export const ArrowUp = () => <svg {...base}><path d="M12 19V5M6 11l6-6 6 6" /></svg>;

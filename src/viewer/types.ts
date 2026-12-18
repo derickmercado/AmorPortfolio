@@ -65,6 +65,25 @@ export interface TourShot {
   seconds?: number;
 }
 
+/** A place to jump to while exploring: where your eyes are and what you look at. */
+export interface ExplorePlace {
+  id: string;
+  label: string;
+  group: 'building' | 'park';
+  position: Vec3;
+  look: Vec3;
+}
+
+/** Free first-person exploring of her own model (replaces the walkthrough when it is shown). */
+export interface ExploreDef {
+  /** Place exploring starts from. */
+  start: string;
+  places: ExplorePlace[];
+  /** Openings you can walk through although the model draws them closed: [x, z, radius]. */
+  doors: Array<[number, number, number]>;
+  note: string;
+}
+
 export interface ViewerConfig {
   slug: string;
   /** Drop a GLB here to replace the simplified massing model. */
@@ -88,6 +107,8 @@ export interface ViewerConfig {
   feature?: FeatureDef;
   /** Slow walkthrough of the building's corners and rooms. */
   tour?: { label: string; note: string; glbNote?: string; shots: TourShot[]; glbShots?: TourShot[] };
+  /** Free exploring with her own model; shown instead of the walkthrough. */
+  explore?: ExploreDef;
   Massing: ComponentType<ModelProps>;
   /** Ground, roads and planting around the model. */
   Site: ComponentType<{ quality: 'high' | 'low'; finish?: string; glb?: boolean }>;
