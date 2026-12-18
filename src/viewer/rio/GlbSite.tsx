@@ -143,7 +143,7 @@ function Neighbours() {
         x += w + 3 + r() * 6;
       }
     };
-    row(50, 330, -44, -16);                         // north of F. Concepcion, east of her plot
+    row(58, 330, -46, -24);                         // north of F. Concepcion, east of her plot: set back from the curved stair, leaving the gap of p.9
     row(-6, 330, ROADS.alcalde.z1 + 5, 62);        // south of Alcalde Jose
     for (let z = -60; z < 60;) {                    // west of A. Mabini
       const d = 12 + r() * 16, w = 12 + r() * 14, h = 6 + r() * 12;

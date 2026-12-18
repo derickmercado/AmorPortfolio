@@ -21,6 +21,10 @@ PARK = (-206.5, -179.5, 98, 442)        # her x, y (metres): the park strip
 BUILDING = {'ID221278', 'ID115035'}      # visitor's center and its plot
 EXCLUDE = {'ID115897', 'ID2361'}         # surroundings: houses, church, streets
 EXCLUDE_NAMES = {'Object050'}
+# Building elements imported from IFC keep their class in the name; "IfcSlab_-_Floor_CC__GRASS_Floor-Grnd-Susp..."
+# is the park's raised ground slab, not planting. Without this, "grass" in the name dropped the whole ground.
+BUILDING_ELEMENT = re.compile(r'^Ifc(Slab|Wall|Stair|Railing|Ramp|Beam|Column|Covering|Footing|Roof|Plate|Member)', re.I)
+is_entourage = lambda name: bool(ENTOURAGE.search(name)) and not BUILDING_ELEMENT.search(name)
 TREE_LIKE = re.compile(r'tree|palm|元件_2$', re.I)
 BUSH_LIKE = re.compile(r'^(bush|shrub|hedge)', re.I)  # outdoor bushes only; climbers and pot plants are not redrawn
 plants = []            # fountain water-spray effects (render-only)
@@ -128,7 +132,7 @@ kept_by = collections.Counter(); kept_n = collections.Counter()
 I4 = np.eye(4)
 def walk(k, M, via='(loose geometry)', leaf='(loose)', heavy=False):
     n = nodes[k]
-    if ENTOURAGE.search(n['name']):
+    if is_entourage(n['name']):
         key = 'entourage: ' + n['name']; skipped[key] += 1; skipped_tris[key] += tris(k); return
     M = M @ (n['m'] if n['m'] is not None else I4)
     for g, binds in n['geoms']:
@@ -138,7 +142,7 @@ def walk(k, M, via='(loose geometry)', leaf='(loose)', heavy=False):
     for i in n['inst']:
         if i not in nodes: continue
         nm = nodes[i]['name']
-        if ENTOURAGE.search(nm) or TREE_LIKE.search(nm):
+        if is_entourage(nm) or (TREE_LIKE.search(nm) and not BUILDING_ELEMENT.search(nm)):
             key = 'entourage: ' + nm; skipped[key] += 1; skipped_tris[key] += tris(i)
             kind = 'tree' if TREE_LIKE.search(nm) else 'bush' if BUSH_LIKE.search(nm) else None
             if kind:
@@ -168,7 +172,7 @@ print(f'kept {len(keep_top)} top-level parts, {len(placements)} mesh placements,
       f'{len(need)} distinct geometries ({sum(geo_tris.get(g, 0) for g in need)} triangles)')
 print('heavy (simplified per object later):', collections.Counter(c for *_, c, h in placements if h).most_common(20))
 print('skipped (heavy):')
-for name, n in skipped_tris.most_common(40):
+for name, n in skipped_tris.most_common(int(os.environ.get('REPORT_N', 40))):
     print(f'  {n:>9} tris  x{skipped[name]:<3} {name}  at {skipped_size.get(name)}')
 if os.environ.get('REPORT_ONLY'): sys.exit(0)
 

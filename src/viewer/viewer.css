@@ -144,10 +144,11 @@
 .viewer-tour__text { min-width: 0; flex: 1 1 auto; }
 /* exploring: fixed width like the walkthrough player; a small pad for walking on touch screens */
 .viewer-explore {
-  display: flex; align-items: center; gap: 0.9rem; width: min(36rem, 100%); box-sizing: border-box; padding: 0.6rem 0.6rem 0.6rem 1rem;
+  display: flex; align-items: center; gap: 0.9rem; width: min(44rem, 100%); box-sizing: border-box; padding: 0.6rem 0.6rem 0.6rem 1rem;
   border-radius: 0.6rem; background: rgba(255, 255, 255, 0.94); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
 }
 .viewer-explore__pad { display: flex; gap: 0.3rem; flex: none; }
+.viewer-explore__help { margin: 0.3rem 0 0; font-size: 0.72rem; line-height: 1.45; color: var(--ink-soft); }
 .viewer-explore__pad .tool { touch-action: none; user-select: none; -webkit-user-select: none; }
 .tool--text { width: auto; padding: 0 0.7rem; font-size: 0.68rem; letter-spacing: var(--track-mid); text-transform: uppercase; }
 .viewer-panel__sub { margin: 1rem 0 0; font-size: 0.65rem; letter-spacing: var(--track-mid); text-transform: uppercase; color: var(--tan-text); }

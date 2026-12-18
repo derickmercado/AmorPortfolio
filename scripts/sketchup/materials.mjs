@@ -51,6 +51,36 @@ export function fixMaterials(doc, log = console.log) {
   }
   log(`materials: roof top -> terracotta on ${roofed} parts, clear glass on ${glazed}, glass tabletops on ${tables}`);
 
+  // Public bathrooms: her flagstone (Stone_01__Wall1) is only on the top of each base ring; the ring's
+  // sides were left unpainted, so they came out plain white. Render p.16 shows flagstone all round.
+  const stone = byName.get('Stone_01__Wall1');
+  let rings = 0;
+  if (stone) for (const node of root.listNodes()) {
+    const mesh = node.getMesh();
+    if (!mesh || !mesh.listPrimitives().some((p) => p.getMaterial() === stone)) continue;
+    const b = getBounds(node);
+    if (b.max[1] - b.min[1] > 1.6) continue;   // only the low base ring
+    const c = [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2];
+    const w = node.getWorldMatrix();
+    let own = null;
+    mesh.listPrimitives().forEach((p, i) => {
+      if (p.getMaterial()?.getName() !== 'material') return;
+      own ??= mesh.clone();
+      const q = own.listPrimitives()[i];
+      const pos = q.getAttribute('POSITION'), uv = new Float32Array(pos.getCount() * 2), v = [0, 0, 0];
+      for (let k = 0; k < pos.getCount(); k++) {   // wrap the stone round the ring: about one texture per metre
+        pos.getElement(k, v);
+        const x = w[0] * v[0] + w[4] * v[1] + w[8] * v[2] + w[12], y = w[1] * v[0] + w[5] * v[1] + w[9] * v[2] + w[13], z = w[2] * v[0] + w[6] * v[1] + w[10] * v[2] + w[14];
+        const r = Math.hypot(x - c[0], z - c[1]);
+        uv[k * 2] = Math.atan2(z - c[1], x - c[0]) * r / 1.2; uv[k * 2 + 1] = y / 1.2;
+      }
+      q.setAttribute('TEXCOORD_0', doc.createAccessor().setArray(uv).setType('VEC2').setBuffer(root.listBuffers()[0]));
+      q.setMaterial(stone);
+    });
+    if (own) { node.setMesh(own); rings++; }
+  }
+  log(`materials: bathroom base rings in flagstone: ${rings}`);
+
   // Ground-level materials around the building (to check the paving scale)
   if (process.env.REPORT_GROUND) {
     const seen = new Map();

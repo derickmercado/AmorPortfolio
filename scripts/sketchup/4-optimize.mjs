@@ -8,6 +8,9 @@
 //   (a few millimetres), never of the whole site.
 // - Her lobby planter is about 207,000 placed leaves: they are thinned and scaled up (FOLIAGE).
 // - Small objects out in the park are simplified by 1% of their own size.
+// - The park's raised ground, which her export does not contain, is built from her own surfaces
+//   (park-ground.mjs); everything in the park is checked against it (report: work/fix/ground-report.txt)
+//   and the site's trees and bushes (src/viewer/rio/planting.json) are set on it.
 // - Repeated components (chairs, tables, lamps, leaves) become GPU instances; everything else is
 //   merged per material to keep draw calls low.
 // - Textures: WebP, at most TEX px (512 px for small objects). Geometry: Draco (default; about half
@@ -22,6 +25,8 @@ import draco3d from 'draco3dgltf';
 import sharp from 'sharp';
 import { statSync } from 'node:fs';
 import { fixMaterials } from './materials.mjs';
+import { addParkGround } from './park-ground.mjs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const [input, output, codec = 'draco'] = process.argv.slice(2);
 const TEX = Number(process.env.TEX || 1024);
@@ -62,6 +67,14 @@ const DROP = /(_Standing|_Sitting|__Walking|_Skateboard)(_\d+)?$|^(This_statue_w
 let dropped = 0;
 for (const node of root.listNodes()) if (DROP.test(node.getName())) { node.dispose(); dropped++; }
 log('people and credit text removed:', dropped, 'nodes');
+
+// 1b. the park's raised ground (not in her export), and everything in the park checked against it
+const PLANTING = 'src/viewer/rio/planting.json';
+const planting = JSON.parse(readFileSync(PLANTING, 'utf8'));
+const ground = addParkGround(doc, log, { planting });
+writeFileSync(PLANTING, JSON.stringify(planting));
+writeFileSync(process.env.GROUND_REPORT || 'work/fix/ground-report.txt',
+  ['Objects that rested on nothing, and what was done:', ...ground.hanging, '', 'Below the ground:', ...ground.buried, '', 'Trees and bushes re-seated:', ...ground.plantMoves].join('\n'));
 
 // 2. weld, then simplify only the heavy furniture, mesh by mesh
 await doc.transform(weld());

@@ -1,7 +1,7 @@
 import type { ExploreDef, TourShot, Vec3, ViewerConfig } from '../types';
 import { RioMassing, RioSite } from './RioMassing';
 import { DECK_TOP, deg, ENTRANCE, polar, VISITOR } from './layout';
-import { DECK_Y, DRUMS, ROADS, ROOF_Y, SPOTS } from './glbLayout';
+import { DECK_Y, DRUMS, PARK_Y, ROADS, ROOF_Y, SPOTS, STATUE } from './glbLayout';
 
 const { admin, lobby, exhibit } = VISITOR;
 const c: Vec3 = [27, 2.5, -21];
@@ -80,10 +80,10 @@ const glbShots: TourShot[] = [
     from: { position: P(34.2, eyeIn, -20.2), target: P(sp.exhibits.x, 1.6, sp.exhibits.z) }, to: { position: P(35.4, eyeIn, -21.2), target: P(sp.exhibits.x + 0.6, 1.6, sp.exhibits.z + 0.8) } },
   { id: 'planter', label: 'Planter under the skylight', source: 'Interior render p.14',
     from: { position: P(32.0, 1.5, -24.4), target: P(sp.planter.x, 1.0, sp.planter.z) }, to: { position: P(32.6, 1.4, -24.0), target: P(sp.planter.x, 3.0, sp.planter.z) } },
-  { id: 'lounge', label: 'Resting Lounge', source: 'Floor plan p.11, lounge render p.14',
-    from: { position: P(37.4, eyeIn, -17.6), target: P(sp.sofa.x, 0.7, sp.sofa.z) }, to: { position: P(37.0, eyeIn, -16.4), target: P(sp.sofa.x + 0.5, 0.7, sp.sofa.z + 1.6) } },
-  { id: 'charging', label: 'Wi-Fi / Charging Station', source: 'Floor plan p.11',
-    from: { position: P(34.6, eyeIn, -19.6), target: P(sp.charging.x, 0.9, sp.charging.z) }, to: { position: P(35.4, eyeIn, -18.8), target: P(sp.charging.x + 0.4, 0.9, sp.charging.z - 0.6) } },
+  { id: 'lounge', label: 'Resting Lounge', source: 'Armchairs along the glass · floor plan p.11',
+    from: { position: P(35.2, eyeIn, -20.6), target: P(sp.lounge.x, 0.7, sp.lounge.z) }, to: { position: P(35.8, eyeIn, -20.0), target: P(sp.lounge.x + 0.4, 0.7, sp.lounge.z - 0.6) } },
+  { id: 'charging', label: 'Wi-Fi / Charging Station', source: 'Curved charging counter · floor plan p.11',
+    from: { position: P(36.8, eyeIn, -21.4), target: P(sp.charging.x, 0.8, sp.charging.z) }, to: { position: P(36.6, eyeIn, -20.6), target: P(sp.charging.x - 0.4, 0.8, sp.charging.z + 0.4) } },
   { id: 'stair', label: 'Curved stair', source: 'External stair to the roof deck · roof deck plan p.11, right elevation p.13',
     from: { position: P(52, 1.8, -12), target: P(sp.stair.x, 2.4, sp.stair.z) }, to: { position: P(52.5, 2.2, -16), target: P(sp.stair.x - 0.5, 3.4, sp.stair.z - 1) } },
   { id: 'deck', label: 'Roof deck', source: 'Roof deck plan p.11, renders p.15',
@@ -128,9 +128,11 @@ const glbInfoPoints = [
  * Free exploring of her model, instead of the walkthrough. Rooms come from the walkthrough's
  * stops; places in the park follow the legend of her site plan (pp. 8-9).
  */
-// her park floor is at street level (her export leaves it out; the site's grass stands in); a long
-// planter wall runs along its F. Concepcion edge, so each place stands inside it, on open ground
-const park = (id: string, label: string, x: number, z: number, lookAt: Vec3) => ({ id, label, group: 'park' as const, position: P(x, eyeIn, z), look: lookAt });
+// Park stops stand on her park's raised ground (1.46 m) at eye level, facing what they name;
+// the statue's plaza at the west end is at street level. "Into the park" starts at the foot of the
+// stepped terrace from F. Concepcion at x 46.5-58.5.
+const onPark = PARK_Y + eyeIn;
+const park = (id: string, label: string, at: Vec3, lookAt: Vec3) => ({ id, label, group: 'park' as const, position: at, look: lookAt });
 // where exploring starts differs from the walkthrough's camera: at the foot of the curved stair
 // (it climbs north round the glass drum, from about 0.3 m to the deck at 4.05 m), so you can walk up it
 const exploreAt: Record<string, { position: Vec3; look: Vec3 }> = {
@@ -141,12 +143,12 @@ const glbExplore: ExploreDef = {
   doors: [[sp.door.x, sp.door.z, 1.6]],   // her glazed entrance doors are drawn closed
   places: [
     ...glbShots.filter((s) => s.id !== 'aerial').map((s) => ({ id: s.id, label: s.label, group: 'building' as const, position: exploreAt[s.id]?.position ?? s.from.position, look: exploreAt[s.id]?.look ?? s.from.target })),
-    park('park-walk', 'Into the park', 12, 3, P(70, 1.6, 5)),
-    park('plaza', 'Plaza (statue)', 31, 3, P(31, 1.2, 12)),
-    park('bath', 'Public bathroom', 66, 8, P(52.5, 1.8, 13.8)),
-    park('fountain', 'Fountain', 99, 4, P(99, 1, 10)),
-    park('playground', 'Playground', 202, 6, P(202, 1, 14)),
-    park('recreation', 'Recreational area', 284, 6, P(284, 1, 14)),
+    park('park-walk', 'Into the park', P(52, eyeIn, -3.6), P(52, 2.4, 4)),
+    park('plaza', 'Plaza (statue)', P(17, eyeIn, 4.8), P(STATUE.x, 6.0, STATUE.z)),
+    park('bath', 'Public bathroom', P(52, onPark, 3.4), P(52, PARK_Y + 1.1, 8.3)),
+    park('fountain', 'Fountain', P(96, onPark, 1.8), P(104, PARK_Y + 0.9, 10)),
+    park('playground', 'Playground', P(171, onPark, 3.6), P(178, PARK_Y + 1.4, 11)),
+    park('recreation', 'Recreational area', P(276, onPark, 3), P(284, PARK_Y + 0.6, 12)),
   ],
   note: 'Walk anywhere in her model and the park. Walls and glass stop you, except at doors; turn on walking through walls to reach rooms behind closed doors. Streets, neighbours and trees are drawn by this site.',
 };

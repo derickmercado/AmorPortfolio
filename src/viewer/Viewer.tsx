@@ -10,7 +10,7 @@ import type { ExplorePlace, ViewerConfig } from './types';
 import { Scene, type Quality } from './Scene';
 import { Picture } from '../components/Picture';
 import { ZoomViewer } from '../components/ZoomViewer';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Close, Cube, Exit, Explode, Film, Ghost, Info, Minus, Next, Pause, Play, Plus, Prev, Sheets, Slice, Steps, Stop, Swatch, Track, Walk } from '../components/Icons';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Reset, Close, Cube, Exit, Explode, Film, Ghost, Info, Minus, Next, Pause, Play, Plus, Prev, Sheets, Slice, Steps, Stop, Swatch, Track, Walk } from '../components/Icons';
 import type { ExploreInput } from './Explore';
 import './viewer.css';
 
@@ -679,7 +679,11 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
             <div className="viewer-tour__text" aria-live="polite">
               <p className="viewer-tour__count">{exploreReady ? 'Exploring' : 'Preparing walls and floors…'}</p>
               <p className="viewer-tour__label">{jump?.place.label ?? 'Her model'}</p>
-              <p className="viewer-tour__source">{touchOnly ? 'Hold the arrows to walk · drag to look' : 'W A S D or arrows to walk · drag to look · Shift to run'}</p>
+              <p className="viewer-explore__help">
+                {touchOnly
+                  ? 'Hold ↑ ↓ to walk and ← → to turn · drag to look round · Run to go faster · the ghost button walks through walls · Esc or End exploring to stop.'
+                  : 'W / S or ↑ ↓ walk · A / D step sideways · Q / E or ← → turn · drag to look round · Shift runs · the ghost button walks through walls · Esc stops.'}
+              </p>
             </div>
             <div className="viewer-explore__pad">
               <button className="tool" aria-label="Turn left" title="Turn left" {...hold('turn', 1)}><ArrowLeft /></button>
@@ -690,6 +694,8 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
                 onClick={() => { exploreInput.current.run = !running; setRunning(!running); }}>Run</button>
               <button className={`tool${ghost ? ' is-on' : ''}`} aria-pressed={ghost} aria-label="Walk through walls" title="Walk through walls"
                 onClick={() => setGhost((g) => !g)}><Ghost /></button>
+              <button className="tool" aria-label="Reset position" title="Reset position: back to the start of this place"
+                onClick={() => setJump((j) => (j ? { place: j.place, n: j.n + 1 } : j))}><Reset /></button>
             </div>
           </div>
         )}

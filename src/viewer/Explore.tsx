@@ -108,7 +108,7 @@ export function ExploreControls({ url, input, jump, ghost, doors, onReady }: Pro
   }, []);
 
   const ray = useMemo(() => { const r = new Raycaster(); (r as Raycaster & { firstHitOnly: boolean }).firstHitOnly = true; return r; }, []);
-  const v = useMemo(() => ({ a: new Vector3(), b: new Vector3(), n: new Vector3(), down: new Vector3(0, -1, 0), m: new Matrix4() }), []);
+  const v = useMemo(() => ({ a: new Vector3(), b: new Vector3(), c: new Vector3(), n: new Vector3(), down: new Vector3(0, -1, 0), up: new Vector3(0, 1, 0), m: new Matrix4() }), []);
 
   /** Snap the feet onto the floor under them (the highest surface no more than STEP above the feet). */
   const floorUnder = (feet: Vector3, reach = STEP) => {
@@ -144,6 +144,32 @@ export function ExploreControls({ url, input, jump, ghost, doors, onReady }: Pro
   };
   const inDoor = (p: Vector3) => doors.some(([x, z, r]) => Math.hypot(p.x - x, p.z - z) < r);
 
+  /** Floor height at (x, z) if a person fits there: floor within a step of `y`, nothing overhead, no wall within reach. */
+  const openAt = (x: number, z: number, y: number) => {
+    ray.set(v.c.set(x, y + STEP, z), v.down); ray.near = 0; ray.far = STEP + 3;
+    const floor = ray.intersectObjects(colliders.current, false)[0];
+    const fy = floor ? floor.point.y : 0;
+    if (fy > y + STEP) return null;
+    ray.set(v.c.set(x, fy + 0.05, z), v.up); ray.far = EYE + 0.1;
+    if (ray.intersectObjects(colliders.current, false).length) return null;
+    for (let a = 0; a < 8; a++) for (const h of [STEP + 0.05, 1.3]) {
+      ray.set(v.c.set(x, fy + h, z), v.b.set(Math.cos((a * Math.PI) / 4), 0, Math.sin((a * Math.PI) / 4))); ray.far = RADIUS;
+      if (ray.intersectObjects(colliders.current, false).length) return null;
+    }
+    return fy;
+  };
+  /** Walking through walls was turned off while inside something: step out to the nearest open floor. */
+  const unstick = () => {
+    const st = s.current;
+    if (!ready.current || openAt(st.feet.x, st.feet.z, st.feet.y) !== null) return;
+    for (let r = 0.5; r <= 10; r += 0.5) for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2, x = st.feet.x + Math.cos(a) * r, z = st.feet.z + Math.sin(a) * r;
+      const fy = openAt(x, z, st.feet.y);
+      if (fy !== null) { st.feet.set(x, fy, z); st.vy = 0; return; }
+    }
+  };
+  useEffect(() => { if (!ghost) unstick(); }, [ghost]); // eslint-disable-line react-hooks/exhaustive-deps
+
   /** Where a step `move` from `feet` is blocked, slide along the wall instead. */
   const collide = (feet: Vector3, move: Vector3) => {
     for (let pass = 0; pass < 2; pass++) {
@@ -151,7 +177,7 @@ export function ExploreControls({ url, input, jump, ghost, doors, onReady }: Pro
       if (len < 1e-6) return move;
       v.b.copy(move).divideScalar(len);
       let hit: Intersection | undefined;
-      for (const h of [0.45, 1.25]) {
+      for (const h of [STEP + 0.05, 1.3]) {   // above the highest step, so steps and kerbs are climbed, not walls
         ray.set(v.a.set(feet.x, feet.y + h, feet.z), v.b);
         ray.near = 0; ray.far = len + RADIUS;
         const first = ray.intersectObjects(colliders.current, false)[0];
@@ -177,24 +203,29 @@ export function ExploreControls({ url, input, jump, ghost, doors, onReady }: Pro
     const run = k.has('Shift') || !!pad?.run;
     st.yaw += turn * 1.9 * dt;
 
-    const move = v.a.set(0, 0, 0);
+    const move = new Vector3();
     const sin = Math.sin(st.yaw), cos = Math.cos(st.yaw);
     move.x = -sin * fwd + cos * side;
     move.z = -cos * fwd - sin * side;
-    if (move.lengthSq() > 0) {
-      move.normalize().multiplyScalar((run ? RUN : WALK) * dt);
-      const step = move.clone();
-      if (!ghost && ready.current) collide(st.feet, step);
-      st.feet.add(step);
-    }
-
-    // stay on the floor: step up stairs and kerbs, fall gently off ledges. Right after a jump,
-    // look further up, so a place set on a planter or a bench lands on top of it, not inside.
-    const floor = floorUnder(st.feet, st.snap ? 2.5 : STEP);
-    if (floor !== null) st.snap = false;
-    if (floor !== null) {
-      if (floor >= st.feet.y) { st.feet.y = floor; st.vy = 0; }
-      else { st.vy -= 9.8 * dt; st.feet.y = Math.max(floor, st.feet.y + st.vy * dt); if (st.feet.y === floor) st.vy = 0; }
+    // move in short sub-steps (at most 12 cm), stepping up after each, so running up a flight of
+    // steps climbs them one by one instead of meeting the riser two steps ahead as a wall
+    const total = move.lengthSq() > 0 ? (run ? RUN : WALK) * dt : 0;
+    const subs = Math.max(1, Math.ceil(total / 0.12));
+    if (total > 0) move.normalize().multiplyScalar(total / subs);
+    for (let n = 0; n < subs; n++) {
+      if (total > 0) {
+        const step = move.clone();
+        if (!ghost && ready.current) collide(st.feet, step);
+        st.feet.add(step);
+      }
+      // stay on the floor: step up stairs and kerbs, fall gently off ledges. Right after a jump,
+      // look further up, so a place set on a planter or a bench lands on top of it, not inside.
+      const floor = floorUnder(st.feet, st.snap ? 2.5 : STEP);
+      if (floor !== null) st.snap = false;
+      if (floor !== null) {
+        if (floor >= st.feet.y) { st.feet.y = floor; st.vy = 0; }
+        else { st.vy -= 9.8 * (dt / subs); st.feet.y = Math.max(floor, st.feet.y + st.vy * (dt / subs)); if (st.feet.y === floor) st.vy = 0; }
+      }
     }
 
     camera.position.set(st.feet.x, st.feet.y + EYE, st.feet.z);

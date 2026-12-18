@@ -41,6 +41,9 @@ the scripts in `scripts/sketchup/` stream the file with Python and numpy (any Py
      turned so three.js lights the side you see;
    - faces written twice, once per side, with two materials (the plaza's tan stone over a grey
      herringbone): about 390,000 back copies are dropped, which removes the z-fighting.
+   Building elements imported from IFC keep their class in the name and are never treated as
+   planting: her park's edge grass beds are `IfcSlab_-_Floor_CC__GRASS_Floor-Grnd-Susp...`, and the
+   word "GRASS" used to drop them with the plants.
    Her trees and bushes are Enscape placeholders, so their positions are written to `plants.json`
    and drawn by the site (`src/viewer/rio/planting.json`).
    Coordinates are mapped into the site frame (x = her y − 117.1, y = her z, z = her x + 201.75).
@@ -55,11 +58,24 @@ the scripts in `scripts/sketchup/` stream the file with Python and numpy (any Py
      material, WebP textures (1024 px for large surfaces, 512 px for the rest; TIFF and BMP
      converted first), Draco with 16-bit positions (the default 14 bits is a 2 cm grid over the
      340 m site, enough to tear thin faces).
-   Result: 13.4 MB, about 4.2 million triangles drawn.
+   - the park's raised ground (`park-ground.mjs`): her park stands about 1.5 m above the streets, but
+     the slab it stands on is not in her file. It is built from her own surfaces on a 0.5 m grid: top
+     1.46 m (her lawns; most park objects stand at 1.46-1.48 m), or 2 cm under any lower surface of
+     hers (terrace steps, a sunken grass strip), with lawn, light paving round the fountain and her
+     dark tiles at the pool (pp. 9, 22). Its sides close down to the street in a pale plinth and her
+     timber cladding, open at her stepped terraces (their missing bottom step is added) and at her
+     two parking openings, where ramps are added. Planter boxes go under her eight edge grass slabs,
+     and the street level inside the park and the statue plaza is paved. Every object in the park is
+     checked against it: touching pieces count as one object, and an object that rests on nothing is
+     lowered whole, or at the street edge the ground is raised under it (list in
+     `work/fix/ground-report.txt`). The site's trees and bushes are set on the new ground.
+   Result: 13.45 MB, about 4.3 million triangles drawn.
 
 The old pipeline (`4-shrink.mjs`, removed) simplified each material merged across the whole
 site, so its error tolerance came to about half a metre: it turned the round roofs into polygons,
 dropped the white roof columns, and tore the chairs and the black band.
+
+Explore mode walks on all of this (collision from her model and the ground, `src/viewer/Explore.tsx`).
 
 Streets, crosswalks, the walkway on the visitor's center side of F. Concepcion, the neighbouring
 blocks, the faded ground, trees, bushes, interior light and the roof over the middle volume are
