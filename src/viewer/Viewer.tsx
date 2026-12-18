@@ -44,8 +44,9 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
   const finishes = useMemo(() => (glb
     ? [{ id: 'original', label: 'Model materials', original: true }, { id: 'clay', label: 'White clay', original: true, note: 'Every surface in neutral white.' }]
     : config.finishes), [glb, config.finishes]);
-  // with her own model, some views are re-aimed at it
-  const views = useMemo(() => config.views.map((v) => (glb && config.glbViews?.find((g) => g.id === v.id)) || v), [config, glb]);
+  // her own model is not placed exactly where the traced massing model is: it has its own views, stops and points
+  const views = useMemo(() => (glb && config.glbViews ? config.glbViews : config.views), [config, glb]);
+  const infoPoints = useMemo(() => (glb && config.glbInfoPoints ? config.glbInfoPoints : config.infoPoints), [config, glb]);
   const [view, setView] = useState(config.defaultView);
   const [cut, setCut] = useState<{ mode: string; value: number } | null>(null);
   const [showInfo, setShowInfo] = useState(false);
@@ -150,13 +151,14 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
   /* ------------------------------------------- walkthrough (Rio Verde) */
   // A sequence of slow camera drifts through the building, cutting from one corner to the next.
   const tour = config.tour;
+  const shots = (glb && tour?.glbShots) || tour?.shots || [];
   const [tourAt, setTourAt] = useState<number | null>(null);
   const [tourPlaying, setTourPlaying] = useState(false);
   const tourTween = useRef<gsap.core.Tween | null>(null);
   const goShot = (i: number, play: boolean) => {
     const c = controls.current;
     if (!c || !tour) return;
-    const shot = tour.shots[i];
+    const shot = shots[i];
     tourTween.current?.kill();
     gsap.killTweensOf([c.object.position, c.target]);
     c.enabled = false;
@@ -175,7 +177,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
     setTourPlaying(play);
     tourTween.current = gsap.to(s, {
       t: 1, duration: shot.seconds ?? 7, ease: 'sine.inOut', onUpdate: () => place(s.t),
-      onComplete: () => { if (i + 1 < tour.shots.length) goShot(i + 1, true); else setTourPlaying(false); },
+      onComplete: () => { if (i + 1 < shots.length) goShot(i + 1, true); else setTourPlaying(false); },
     });
     if (!play) tourTween.current.pause();
   };
@@ -187,7 +189,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
   const toggleTourPlay = () => {
     const t = tourTween.current;
     if (!t || tourAt === null) return;
-    if (t.progress() >= 1) { goShot(tourAt + 1 < (tour?.shots.length ?? 0) ? tourAt + 1 : 0, true); return; }
+    if (t.progress() >= 1) { goShot(tourAt + 1 < (shots.length) ? tourAt + 1 : 0, true); return; }
     t.paused(tourPlaying);
     setTourPlaying(!tourPlaying);
   };
@@ -216,7 +218,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
   };
   const onViewerKey = (e: React.KeyboardEvent) => {
     if (touring && tour) {
-      if (e.key === 'ArrowRight' && tourAt! + 1 < tour.shots.length) { goShot(tourAt! + 1, tourPlaying); e.preventDefault(); }
+      if (e.key === 'ArrowRight' && tourAt! + 1 < shots.length) { goShot(tourAt! + 1, tourPlaying); e.preventDefault(); }
       if (e.key === 'ArrowLeft' && tourAt! > 0) { goShot(tourAt! - 1, tourPlaying); e.preventDefault(); }
       return;
     }
@@ -238,13 +240,31 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
 
   const onControls = useCallback((c: OrbitControlsImpl) => {
     controls.current = c;
-    const start = config.views.find((v) => v.id === config.defaultView)!;
+    const start = views.find((v) => v.id === config.defaultView)!;
     c.object.position.set(...framed(start.position, start.target));
     c.update();
     let idle: number | undefined;
     c.addEventListener('start', () => { setInteracting(true); window.clearTimeout(idle); });
     c.addEventListener('end', () => { idle = window.setTimeout(() => setInteracting(false), 8000); });
-  }, [config, framed]);
+  }, [config, views, framed]);
+
+  /* ------------------------------------------------ information points */
+  /** Choosing a point moves the camera to a view of it and highlights it. */
+  const selectInfo = useCallback((id: string) => {
+    const p = infoPoints.find((x) => x.id === id);
+    const c = controls.current;
+    setSelectedInfo(id);
+    setPanel(null);
+    if (!p || !c) return;
+    const v = p.view ?? { position: [p.position[0] + 12, p.position[1] + 9, p.position[2] + 12] as [number, number, number], target: p.position };
+    const d = reducedMotion() ? 0 : 1.4;
+    const [px, py, pz] = framed(v.position, v.target);
+    setInteracting(true);
+    gsap.killTweensOf([c.object.position, c.target]);
+    gsap.to(c.object.position, { x: px, y: py, z: pz, duration: d, ease: 'power2.inOut', onUpdate: () => c.update() });
+    gsap.to(c.target, { x: v.target[0], y: v.target[1], z: v.target[2], duration: d, ease: 'power2.inOut' });
+    setView('');
+  }, [infoPoints, framed]);
 
   /* ----------------------------------------- activation / scroll trap */
   useEffect(() => {
@@ -281,14 +301,14 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
   const drawings = project.sections
     .flatMap((s) => s.images)
     .filter((i) => i.kind === 'drawing' || (i.kind === 'diagram' && project.sections.some((s) => s.id !== 'site' && s.images.includes(i))));
-  const info = config.infoPoints.find((p) => p.id === selectedInfo);
+  const info = infoPoints.find((p) => p.id === selectedInfo);
   const currentFinish = finishes.find((f) => f.id === finish) ?? finishes[0];
   const tools: { id: PanelId; label: string; icon: ReactNode }[] = [
     { id: 'views', label: 'Preset views', icon: <Cube /> },
     ...(project.tools.includes('section') && config.sections.length ? [{ id: 'section' as const, label: 'Section cut', icon: <Slice /> }] : []),
     ...(finishes.length > 1 ? [{ id: 'materials' as const, label: 'Materials and clay mode', icon: <Swatch /> }] : []),
     ...(drawings.length ? [{ id: 'drawings' as const, label: 'Drawings', icon: <Sheets /> }] : []),
-    ...(config.infoPoints.length ? [{ id: 'info' as const, label: 'Information points', icon: <Info /> }] : []),
+    ...(infoPoints.length ? [{ id: 'info' as const, label: 'Information points', icon: <Info /> }] : []),
     ...(tour ? [{ id: 'tour' as const, label: tour.label, icon: <Film /> }] : []),
     ...(feature && (!glb || feature.kind === 'ride') ? [{ id: 'feature' as const, label: feature.label, icon: feature.kind === 'steps' ? <Steps /> : feature.kind === 'modules' ? <Explode /> : <Track /> }] : []),
   ];
@@ -314,12 +334,14 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
       >
         <Scene
           config={config}
+          views={views}
+          infoPoints={infoPoints}
           finish={finish}
           clippingPlanes={cut ? withCut : none}
           glb={glb}
           showInfo={showInfo}
           selectedInfo={selectedInfo}
-          onSelectInfo={(id) => { setSelectedInfo(id); setPanel(null); }}
+          onSelectInfo={selectInfo}
           active={active}
           touchOnly={touchOnly}
           autoOrbit={orbitOn && !interacting && !active && !cut && !riding && !touring}
@@ -514,7 +536,7 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
             <button className="btn btn--solid viewer-panel__cta" onClick={() => startTour(0)}><Play /> Start walkthrough</button>
           )}
           <ul className="viewer-tour-list">
-            {tour.shots.map((s, i) => (
+            {shots.map((s, i) => (
               <li key={s.id}><button onClick={() => { setInteracting(true); goShot(i, false); }}>{s.label}</button></li>
             ))}
           </ul>
@@ -531,8 +553,8 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
           </label>
           {showInfo && (
             <ul className="viewer-info-list">
-              {config.infoPoints.map((p) => (
-                <li key={p.id}><button onClick={() => { setSelectedInfo(p.id); setPanel(null); }}>{p.title}{p.value ? ` · ${p.value}` : ''}</button></li>
+              {infoPoints.map((p) => (
+                <li key={p.id}><button onClick={() => selectInfo(p.id)}>{p.title}{p.value ? ` · ${p.value}` : ''}</button></li>
               ))}
             </ul>
           )}
@@ -560,16 +582,16 @@ export default function Viewer({ project, config, glb, extraControls }: Props) {
         {touring && tour && (
           <div className="viewer-tour" role="group" aria-label="Walkthrough">
             <div className="viewer-tour__text" aria-live="polite">
-              <p className="viewer-tour__count">{String(tourAt! + 1).padStart(2, '0')} / {String(tour.shots.length).padStart(2, '0')}</p>
-              <p className="viewer-tour__label">{tour.shots[tourAt!].label}</p>
-              <p className="viewer-tour__source">{tour.shots[tourAt!].source}</p>
+              <p className="viewer-tour__count">{String(tourAt! + 1).padStart(2, '0')} / {String(shots.length).padStart(2, '0')}</p>
+              <p className="viewer-tour__label">{shots[tourAt!].label}</p>
+              <p className="viewer-tour__source">{shots[tourAt!].source}</p>
             </div>
             <div className="viewer-tour__controls">
               <button className="tool" onClick={() => goShot(tourAt! - 1, tourPlaying)} disabled={tourAt === 0} aria-label="Previous place"><Prev /></button>
               {!reducedMotion() && (
                 <button className="tool" onClick={toggleTourPlay} aria-label={tourPlaying ? 'Pause walkthrough' : 'Play walkthrough'}>{tourPlaying ? <Pause /> : <Play />}</button>
               )}
-              <button className="tool" onClick={() => goShot(tourAt! + 1, tourPlaying)} disabled={tourAt === tour.shots.length - 1} aria-label="Next place"><Next /></button>
+              <button className="tool" onClick={() => goShot(tourAt! + 1, tourPlaying)} disabled={tourAt === shots.length - 1} aria-label="Next place"><Next /></button>
             </div>
           </div>
         )}

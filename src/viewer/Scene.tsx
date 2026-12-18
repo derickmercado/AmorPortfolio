@@ -4,7 +4,7 @@ import { Html, OrbitControls, useGLTF } from '@react-three/drei';
 import { Atmosphere, SunLight, type Quality } from './shared';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { Fog, Mesh, MeshStandardMaterial, type Material, type Plane } from 'three';
-import type { InfoPoint, ViewerConfig } from './types';
+import type { CameraView, InfoPoint, ViewerConfig } from './types';
 
 useGLTF.setDecoderPath('/draco/');
 
@@ -12,6 +12,9 @@ export type { Quality };
 
 interface SceneProps {
   config: ViewerConfig;
+  /** Views and information points in use (her own model has its own). */
+  views: CameraView[];
+  infoPoints: InfoPoint[];
   finish: string;
   clippingPlanes: Plane[];
   glb: boolean;
@@ -56,6 +59,7 @@ function Hotspots({ points, selected, onSelect }: { points: InfoPoint[]; selecte
         <Html key={p.id} position={p.position} center zIndexRange={[20, 10]}>
           <button
             className={`hotspot${selected === p.id ? ' is-selected' : ''}`}
+            data-label={p.title}
             onClick={(e) => { e.stopPropagation(); onSelect(p.id); }}
             aria-label={`${p.title}${p.value ? `, ${p.value}` : ''}`}
             aria-pressed={selected === p.id}
@@ -74,7 +78,7 @@ export function Scene(props: SceneProps) {
   const { config, finish, clippingPlanes, glb, quality, active, touchOnly, autoOrbit } = props;
   const controls = useRef<OrbitControlsImpl>(null);
   const gl = useThree((s) => s.gl);
-  const start = config.views.find((v) => v.id === config.defaultView)!;
+  const start = props.views.find((v) => v.id === config.defaultView)!;
 
   useEffect(() => { gl.localClippingEnabled = true; }, [gl]);
   useEffect(() => { if (controls.current) props.onControls(controls.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -111,7 +115,7 @@ export function Scene(props: SceneProps) {
           ? <GlbModel url={config.glb} finish={finish} clippingPlanes={clippingPlanes} />
           : <Massing finish={finish} clippingPlanes={clippingPlanes} feature={props.feature} />}
       </Suspense>
-      {props.showInfo && <Hotspots points={config.infoPoints} selected={props.selectedInfo} onSelect={props.onSelectInfo} />}
+      {props.showInfo && <Hotspots points={props.infoPoints} selected={props.selectedInfo} onSelect={props.onSelectInfo} />}
 
       <OrbitControls
         ref={controls}

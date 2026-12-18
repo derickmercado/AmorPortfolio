@@ -1,6 +1,7 @@
 import type { TourShot, Vec3, ViewerConfig } from '../types';
 import { RioMassing, RioSite } from './RioMassing';
 import { DECK_TOP, deg, ENTRANCE, polar, VISITOR } from './layout';
+import { DECK_Y, DRUMS, ROADS, ROOF_Y, SPOTS } from './glbLayout';
 
 const { admin, lobby, exhibit } = VISITOR;
 const c: Vec3 = [27, 2.5, -21];
@@ -41,6 +42,88 @@ const shots: TourShot[] = [
     from: { position: [44, 12, 2], target: c }, to: { position: [58, 30, 22], target: c }, seconds: 8 },
 ];
 
+/* ------------------------------------------------ with her own model (GLB) */
+
+const g = DRUMS, sp = SPOTS, eyeIn = 1.6, eyeDeck = DECK_Y + 1.6;
+const P = (x: number, y: number, z: number): Vec3 => [x, y, z];
+/** Middle of her building, for the overall views. */
+const mid: Vec3 = [27, 3, -21];
+
+/** Six views. "Massing" does not apply to her model, so its place goes to a view of the back. */
+const glbViews = [
+  // matches the angle of her render on p.5: from above F. Concepcion, south-east of the glass drum, looking up the street
+  { id: 'perspective', label: 'Perspective', position: P(63, 19, 1), target: P(26, 3.5, -18) },
+  // standing across F. Concepcion: the RIO VERDE CENTER sign on the timber drum and the glazed entrance beside it
+  { id: 'front', label: 'From F. Concepcion', position: P(22, 2.4, -3.4), target: P(23.6, 2.6, -20) },
+  { id: 'left', label: 'From A. Mabini', position: P(-14, 9, -8), target: P(26, 2, -21) },
+  { id: 'top', label: 'Top', position: P(27, 78, -21.9), target: P(27, 0, -22) },
+  // the whole park and her plot: about 330 m of model, framed to the right of the open views panel
+  { id: 'park', label: 'Whole site', position: P(112, 255, 315), target: P(118, 0, -25) },
+  { id: 'steps', label: 'From the north', position: P(36, 14, -58), target: P(27, 3, -21) },
+];
+
+/** Fourteen stops through her model, each framed on what its title names. */
+const glbShots: TourShot[] = [
+  { id: 'street', label: 'From F. Concepcion', source: 'Street front with the painted walkway · renders pp. 5, 10',
+    from: { position: P(14, eyeIn + 0.3, -5.4), target: P(22, 2.8, -19) }, to: { position: P(21, eyeIn + 0.3, -5.6), target: P(25, 2.6, -20) } },
+  { id: 'sign', label: 'Timber wing', source: 'Curved timber wall with the Rio Verde Center sign · render p.10, front elevation p.13',
+    from: { position: P(26.5, eyeIn, -10.5), target: P(sp.sign.x, 2.9, sp.sign.z) }, to: { position: P(24, eyeIn, -11), target: P(sp.sign.x - 0.6, 3.0, sp.sign.z) } },
+  { id: 'entrance', label: 'Entrance', source: 'Glazed entrance between the two drums · floor plan p.11',
+    from: { position: P(25.6, eyeIn, -14.5), target: P(sp.door.x, 2, sp.door.z) }, to: { position: P(26.2, eyeIn, -18.6), target: P(sp.door.x + 0.2, 1.9, sp.door.z - 2) } },
+  { id: 'reception', label: 'Reception / Information Desk', source: 'Floor plan p.11, reception render p.14',
+    from: { position: P(27.1, eyeIn, -23.0), target: P(sp.desk.x, 2.1, sp.desk.z) }, to: { position: P(27.5, eyeIn, -24.2), target: P(sp.desk.x, 2.3, sp.desk.z) } },
+  { id: 'admin', label: 'Administrative wing', source: 'Offices round a planted court · floor plan p.11',
+    from: { position: P(22.4, eyeIn, -24.2), target: P(sp.court.x, 1.2, sp.court.z) }, to: { position: P(21.6, eyeIn, -26.4), target: P(sp.court.x, 1.5, sp.court.z + 0.5) } },
+  { id: 'conference', label: 'Conference Room', source: 'Floor plan p.11',
+    from: { position: P(17.7, eyeIn, -15.7), target: P(sp.conference.x - 1, 0.8, sp.conference.z - 0.5) }, to: { position: P(17.5, eyeIn, -16.5), target: P(sp.conference.x - 2, 0.9, sp.conference.z - 0.2) } },
+  { id: 'exhibition', label: 'Exhibition Area', source: 'Floor plan p.11, exhibition render p.14',
+    from: { position: P(34.2, eyeIn, -20.2), target: P(sp.exhibits.x, 1.6, sp.exhibits.z) }, to: { position: P(35.4, eyeIn, -21.2), target: P(sp.exhibits.x + 0.6, 1.6, sp.exhibits.z + 0.8) } },
+  { id: 'planter', label: 'Planter under the skylight', source: 'Interior render p.14',
+    from: { position: P(32.0, 1.5, -24.4), target: P(sp.planter.x, 1.0, sp.planter.z) }, to: { position: P(32.6, 1.4, -24.0), target: P(sp.planter.x, 3.0, sp.planter.z) } },
+  { id: 'lounge', label: 'Resting Lounge', source: 'Floor plan p.11, lounge render p.14',
+    from: { position: P(37.4, eyeIn, -17.6), target: P(sp.sofa.x, 0.7, sp.sofa.z) }, to: { position: P(37.0, eyeIn, -16.4), target: P(sp.sofa.x + 0.5, 0.7, sp.sofa.z + 1.6) } },
+  { id: 'charging', label: 'Wi-Fi / Charging Station', source: 'Floor plan p.11',
+    from: { position: P(34.6, eyeIn, -19.6), target: P(sp.charging.x, 0.9, sp.charging.z) }, to: { position: P(35.4, eyeIn, -18.8), target: P(sp.charging.x + 0.4, 0.9, sp.charging.z - 0.6) } },
+  { id: 'stair', label: 'Curved stair', source: 'External stair to the roof deck · roof deck plan p.11, right elevation p.13',
+    from: { position: P(52, 1.8, -12), target: P(sp.stair.x, 2.4, sp.stair.z) }, to: { position: P(52.5, 2.2, -16), target: P(sp.stair.x - 0.5, 3.4, sp.stair.z - 1) } },
+  { id: 'deck', label: 'Roof deck', source: 'Roof deck plan p.11, renders p.15',
+    from: { position: P(29.8, eyeDeck, -16.6), target: P(g.exhibit.x + 1, DECK_Y + 2.4, g.exhibit.z - 2) }, to: { position: P(30.6, eyeDeck, -15.8), target: P(g.exhibit.x + 2, DECK_Y + 2.8, g.exhibit.z - 2.5) } },
+  { id: 'deck-edge', label: 'Roof deck over the street', source: 'Render p.15',
+    from: { position: P(32.4, eyeDeck, -15.9), target: P(20, 2.2, -7) }, to: { position: P(31.4, eyeDeck, -16.6), target: P(14, 2.2, -8) } },
+  { id: 'aerial', label: 'The visitor’s center', source: 'Her SketchUp model',
+    from: { position: P(52, 14, 4), target: mid }, to: { position: P(64, 30, 22), target: mid }, seconds: 8 },
+];
+
+/** Information points on her model: each moves the camera to a view of what it names. */
+const fc = (ROADS.concepcion.z0 + ROADS.concepcion.z1) / 2, aj = (ROADS.alcalde.z0 + ROADS.alcalde.z1) / 2, am = (ROADS.mabini.x0 + ROADS.mabini.x1) / 2;
+const glbInfoPoints = [
+  { id: 'admin', position: P(g.admin.x - 2, ROOF_Y + 0.8, g.admin.z), title: 'Administrative Office', source: 'Proposed Visitor’s Center Floor Plan, p.11',
+    view: { position: P(22.4, eyeIn, -24.2), target: P(sp.court.x, 1.2, sp.court.z) } },
+  { id: 'reception', position: P(g.lobby.x, ROOF_Y + 0.8, g.lobby.z), title: 'Reception/Information Desk', source: 'Proposed Visitor’s Center Floor Plan, p.11',
+    view: { position: P(27.4, eyeIn, -23.8), target: P(sp.desk.x, 1.5, sp.desk.z) } },
+  { id: 'exhibition', position: P(g.exhibit.x + 3, ROOF_Y + 0.8, g.exhibit.z - 2), title: 'Exhibition Area', source: 'Proposed Visitor’s Center Floor Plan, p.11',
+    view: { position: P(34.6, eyeIn, -20.4), target: P(sp.exhibits.x, 1.6, sp.exhibits.z) } },
+  { id: 'deck', position: P(g.exhibit.x - 2, DECK_Y + 1.4, g.exhibit.z + 2), title: 'Roof Deck', source: 'Roof Deck Floor Plan, p.11',
+    view: { position: P(30.6, eyeDeck, -16.2), target: P(g.exhibit.x + 1, DECK_Y + 0.8, g.exhibit.z - 2) } },
+  // her round public bathroom with its planted core, and her long fountain pool (site plan p.9, legend p.8)
+  { id: 'bath', position: P(52.5, 5.2, 13.8), title: 'Public Bathroom', source: 'Site elevation legend 4, p.8',
+    view: { position: P(66, 15, 34), target: P(52.5, 1.5, 13.8) } },
+  { id: 'fountain', position: P(99, 2.2, 9), title: 'Fountain', source: 'Site elevation legend 5, p.8',
+    view: { position: P(112, 16, 36), target: P(99, 1, 9) } },
+  { id: 'site', position: P(165, 0.6, 8.5), title: 'Site', value: '9945 SQM', source: 'Location & vicinity maps, p.6',
+    view: { position: P(112, 255, 315), target: P(118, 0, -25) } },
+  { id: 'length', position: P(165, 0.4, ROADS.alcalde.z0 - 0.6), title: 'Site length', value: '221 m', source: 'Site development plan, p.9',
+    view: { position: P(112, 255, 315), target: P(118, 0, -25) } },
+  { id: 'width', position: P(318, 0.4, 8.5), title: 'Site width', value: '45 m', source: 'Site development plan, p.9',
+    view: { position: P(355, 60, 50), target: P(318, 0, 8.5) } },
+  { id: 'mabini', position: P(am, 0.3, 10), title: 'A. Mabini Street', source: 'Site development plan, p.9',
+    view: { position: P(28, 30, 40), target: P(am, 0, 6) } },
+  { id: 'alcalde', position: P(120, 0.3, aj), title: 'Alcalde Jose', source: 'Site development plan, p.9',
+    view: { position: P(120, 26, 62), target: P(120, 0, aj) } },
+  { id: 'conception', position: P(70, 0.3, fc), title: 'F. Concepcion', source: 'Site development plan, p.9',
+    view: { position: P(78, 22, 22), target: P(62, 0, fc) } },
+];
+
 export const rioViewer: ViewerConfig = {
   slug: 'rio-verde-center',
   glb: '/models/rio-verde-center.glb',
@@ -53,17 +136,14 @@ export const rioViewer: ViewerConfig = {
     { id: 'park', label: 'Whole site', position: [150, 130, 175], target: [105, 0, 15] },
     { id: 'steps', label: 'Massing', position: [62, 34, 24], target: [27, 2, -21] },
   ],
-  // her model's park runs about 340 m (x -20 → 325 on this site frame)
-  glbViews: [
-    { id: 'park', label: 'Whole site', position: [320, 210, 250], target: [150, 0, 8] },
-    { id: 'top', label: 'Top', position: [27, 75, -20.9], target: [27, 0, -21] },
-  ],
+  glbViews,
   sections: [],
   finishes: [
     { id: 'original', label: 'As rendered', original: true, note: 'Materials and setting approximated from her renders (pp. 5, 10, 13–15): timber cladding, black-framed glazing, terracotta canopies with white soffits, tiled roof deck, green walls and pink planter bench inside, painted walkway.' },
     { id: 'clay', label: 'White clay', original: true, note: 'Neutral massing, no materials.' },
   ],
   defaultFinish: 'original',
+  glbInfoPoints,
   infoPoints: [
     { id: 'admin', position: [admin.x - 3, 5.2, admin.z], title: 'Administrative Office', source: 'Proposed Visitor’s Center Floor Plan, p.11' },
     { id: 'reception', position: [lobby.x, 5.0, lobby.z], title: 'Reception/Information Desk', source: 'Proposed Visitor’s Center Floor Plan, p.11' },
@@ -79,14 +159,15 @@ export const rioViewer: ViewerConfig = {
     { id: 'conception', position: [70, 0.2, -4], title: 'F. Concepcion', source: 'Site development plan, p.9' },
   ],
   minDistance: 10,
-  maxDistance: 320,
+  maxDistance: 460,
   shadowExtent: 60,
   centre: [45, 0, 5],
   tour: {
     label: 'Walkthrough',
     shots,
+    glbShots,
     note: 'A slow look at the corners and rooms of the simplified model, traced from her floor plans (p.11). Furniture is indicative, placed where her plan draws it.',
-    glbNote: 'A slow look at the corners and rooms of her own SketchUp model. Trees and bushes stand where she placed them; their shapes are drawn by this site, because her model uses render-only placeholders.',
+    glbNote: 'A slow look at the corners and rooms of her own SketchUp model. Trees and bushes stand where she placed them; their shapes, the streets and the neighbouring blocks are drawn by this site, because her export leaves them out.',
   },
   feature: { kind: 'steps', label: 'Massing steps', view: 'steps', source: 'Massing steps and text from PDF p.10, applied to the simplified model.' },
   Massing: RioMassing,

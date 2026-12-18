@@ -26,15 +26,43 @@ The Draco decoder is served from `public/draco/` (no CDN).
 
 `public/models/rio-verde-center.glb` is converted from Amor's SketchUp COLLADA export
 (`extra_1 5.dae`, about 600 MB, 28.4 million triangles). Blender 5 no longer reads COLLADA, so
-the scripts in `scripts/sketchup/` stream the file with Blender's bundled Python (it has numpy):
+the scripts in `scripts/sketchup/` stream the file with Python and numpy (any Python 3 with
+`pip install --user numpy`; run it as `py -E -P`, since `-I` hides user-installed packages):
 
 1. `1-structure.py <dae> <tree.pkl>`: node tree and triangle counts.
 2. `2-bounds.py <dae> <tree.pkl> <boxes.json>`: where each top-level part sits, in metres.
 3. `3-dae-to-gltf.py <dae> <boxes.json> <out_dir>`: keeps **only the visitor's center, its plot and
    the park strip** (`PARK`, `BUILDING`); leaves out the surroundings (houses, church, streets),
-   people, cars, render-only water sprays and any single component over 25,000 triangles
-   (office chairs, potted plants). Her trees and bushes are Enscape placeholders, so their
-   positions are written to `plants.json` and drawn by the site (`src/viewer/rio/planting.json`).
+   people, cars and render-only water sprays. Components over 25,000 triangles are left out in the
+   park but kept inside the visitor's center (furniture, the lobby planter), flagged `heavy`.
+   Each SketchUp geometry becomes one glTF mesh in its own space and each placement a node, so
+   nothing is merged across the site. It also repairs two faults of her export:
+   - faces wound against their own normals (the roof top faced down): about 940,000 triangles are
+     turned so three.js lights the side you see;
+   - faces written twice, once per side, with two materials (the plaza's tan stone over a grey
+     herringbone): about 390,000 back copies are dropped, which removes the z-fighting.
+   Her trees and bushes are Enscape placeholders, so their positions are written to `plants.json`
+   and drawn by the site (`src/viewer/rio/planting.json`).
    Coordinates are mapped into the site frame (x = her y − 117.1, y = her z, z = her x + 201.75).
-4. `node scripts/sketchup/4-shrink.mjs <out_dir>/model.gltf public/models/rio-verde-center.glb 0.25 0.002 1024`:
-   weld, simplify, 1024 px WebP textures, Draco. Result: about 1.6 million triangles, 8 MB.
+4. `node --max-old-space-size=12000 scripts/sketchup/4-optimize.mjs <out_dir>/model.gltf public/models/rio-verde-center.glb`:
+   - **no simplification** of the architecture, chairs or lounge seats; only `heavy` furniture
+     (about 1 cm, measured on each object), the planter leaves (thinned and scaled up) and small
+     objects out in the park (1% of their own size) are simplified;
+   - drops the white Enscape people, Enscape light markers and a 3D Warehouse credit note in 3D text;
+   - materials from her renders (`materials.mjs`): terracotta roof top over the timber soffit,
+     clear lightly reflective glass, clear glass tabletops;
+   - instances repeated components (about 22,000 instances in 790 batches), merges the rest per
+     material, WebP textures (1024 px for large surfaces, 512 px for the rest; TIFF and BMP
+     converted first), Draco with 16-bit positions (the default 14 bits is a 2 cm grid over the
+     340 m site, enough to tear thin faces).
+   Result: 13.4 MB, about 4.2 million triangles drawn.
+
+The old pipeline (`4-shrink.mjs`, removed) simplified each material merged across the whole
+site, so its error tolerance came to about half a metre: it turned the round roofs into polygons,
+dropped the white roof columns, and tore the chairs and the black band.
+
+Streets, crosswalks, the walkway on the visitor's center side of F. Concepcion, the neighbouring
+blocks, the faded ground, trees, bushes, interior light and the roof over the middle volume are
+drawn by the site (`src/viewer/rio/GlbSite.tsx`). Positions of her model (drums, rooms, streets)
+are in `src/viewer/rio/glbLayout.ts`; its views, walkthrough stops and information points are the
+`glb*` entries in `src/viewer/rio/config.ts`.

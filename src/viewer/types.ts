@@ -17,6 +17,8 @@ export interface InfoPoint {
   title: string;
   value?: string;
   source: string;
+  /** Where the camera goes when the point is chosen from the list (default: a view framed on the point). */
+  view?: { position: Vec3; target: Vec3 };
 }
 
 export interface Finish {
@@ -68,8 +70,11 @@ export interface ViewerConfig {
   /** Drop a GLB here to replace the simplified massing model. */
   glb: string;
   views: CameraView[];
-  /** Views that differ when her own model (GLB) is shown, by id. */
+  /** Views used instead of `views` when her own model (GLB) is shown: her model is not placed
+   *  exactly where the traced massing model is. */
   glbViews?: CameraView[];
+  /** Information points used instead of `infoPoints` with her own model. */
+  glbInfoPoints?: InfoPoint[];
   defaultView: string;
   infoPoints: InfoPoint[];
   finishes: Finish[];
@@ -82,7 +87,7 @@ export interface ViewerConfig {
   maxDistance: number;
   feature?: FeatureDef;
   /** Slow walkthrough of the building's corners and rooms. */
-  tour?: { label: string; note: string; glbNote?: string; shots: TourShot[] };
+  tour?: { label: string; note: string; glbNote?: string; shots: TourShot[]; glbShots?: TourShot[] };
   Massing: ComponentType<ModelProps>;
   /** Ground, roads and planting around the model. */
   Site: ComponentType<{ quality: 'high' | 'low'; finish?: string; glb?: boolean }>;

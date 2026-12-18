@@ -1,6 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { Color, CylinderGeometry, Euler, ExtrudeGeometry, Matrix4, MeshStandardMaterial, Quaternion, Shape, Vector3, type Group, type InstancedMesh, type Material } from 'three';
-import planting from './planting.json';
+import { useEffect, useMemo, useRef } from 'react';
+import { CylinderGeometry, ExtrudeGeometry, Shape, type Group, type Material } from 'three';
 import gsap from 'gsap';
 import type { ModelProps } from '../types';
 import { LushTree, ringGeometry, seeded, Shrub, Tree, type Quality } from '../shared';
@@ -8,6 +7,7 @@ import { useClay } from '../clay';
 import { useRioMaterials, useRioSiteMaterials, type RioPart } from './looks';
 import { BATH, ENTRANCE, STAIR, VISITOR, WALL_H, type Drum } from './layout';
 import { VisitorCenter } from './VisitorCenter';
+import { GlbSite } from './GlbSite';
 
 /**
  * Rio Verde's Center, simplified model. The 45 m × 221 m site and 9945 sqm are printed
@@ -122,7 +122,7 @@ export function RioMassing({ clippingPlanes, feature = 2, finish = 'clay' }: Mod
 /* ------------------------------------------------------------------ site */
 
 export function RioSite({ quality, finish = 'clay', glb = false }: { quality: Quality; finish?: string; glb?: boolean }) {
-  if (glb) return <RioGlbSite quality={quality} />;
+  if (glb) return <GlbSite quality={quality} />;
   return <RioProceduralSite quality={quality} finish={finish} />;
 }
 
@@ -219,66 +219,5 @@ function RioProceduralSite({ quality, finish }: { quality: Quality; finish: stri
         return <Shrub key={`a${i}`} position={[VISITOR.admin.x + Math.cos(a) * (VISITOR.admin.r + 0.9), 0, VISITOR.admin.z + Math.sin(a) * (VISITOR.admin.r + 0.9)]} r={0.6} variant={i} />;
       })}
     </group>
-  );
-}
-
-/* ------------------------------------------------- with her own model */
-
-/**
- * Ground and planting under her SketchUp model. Her model carries the roads, walks and
- * park surfaces; its trees and bushes were Enscape placeholders (no real geometry), so
- * trees and bushes are drawn here at the positions she placed them (planting.json).
- */
-export function RioGlbSite({ quality }: { quality: Quality }) {
-  const s = useRioSiteMaterials(true)!;
-  const plant = useMemo(() => {
-    const step = quality === 'high' ? 1 : 2;
-    const rnd = seeded(11);
-    const trees = (planting.trees as number[][]).filter((_, i) => i % step === 0).map(([x, y, z]) => ({ x, y, z, s: 0.95 + rnd() * 0.5, r: rnd() * 6 }));
-    const bushes = (planting.bushes as number[][]).filter((_, i) => i % (step * 2 - 1) === 0).map(([x, y, z]) => ({ x, y, z, s: 0.35 + rnd() * 0.3 }));
-    return { trees, bushes };
-  }, [quality]);
-  return (
-    <group name="site">
-      <mesh rotation-x={-Math.PI / 2} position={[150, -0.6, 0]} material={s.grass} receiveShadow>
-        <planeGeometry args={[900, 600]} />
-      </mesh>
-      <InstancedPlanting trees={plant.trees} bushes={plant.bushes} />
-    </group>
-  );
-}
-
-const CROWN: Array<[number, number, number, number]> = [[0, 4.2, 0, 1.6], [0.9, 3.6, 0.5, 1.2], [-0.8, 3.8, -0.4, 1.25], [0.2, 5.0, -0.3, 1.1], [-0.3, 3.4, 0.9, 1.0]];
-
-function InstancedPlanting({ trees, bushes }: { trees: Array<{ x: number; y: number; z: number; s: number; r: number }>; bushes: Array<{ x: number; y: number; z: number; s: number }> }) {
-  const trunk = useRef<InstancedMesh>(null), crown = useRef<InstancedMesh>(null), bush = useRef<InstancedMesh>(null);
-  const mats = useMemo(() => ({
-    bark: new MeshStandardMaterial({ color: '#5e4a3a', roughness: 1 }),
-    leaf: new MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 }),
-  }), []);
-  useLayoutEffect(() => {
-    const m = new Matrix4(), q = new Quaternion(), e = new Euler(), v = new Vector3(), sc = new Vector3(), c = new Color();
-    const greens = ['#4f7a35', '#5f8a3c', '#6e9846', '#46703a', '#5a8040'];
-    trees.forEach((t, i) => {
-      m.compose(v.set(t.x, t.y + 1.6 * t.s, t.z), q.identity(), sc.set(t.s, t.s, t.s)); trunk.current!.setMatrixAt(i, m);
-      CROWN.forEach(([dx, dy, dz, r], k) => {
-        const a = t.r, cx = dx * Math.cos(a) - dz * Math.sin(a), cz = dx * Math.sin(a) + dz * Math.cos(a);
-        m.compose(v.set(t.x + cx * t.s, t.y + dy * t.s, t.z + cz * t.s), q.setFromEuler(e.set(0, a + k, 0)), sc.setScalar(r * t.s));
-        crown.current!.setMatrixAt(i * CROWN.length + k, m);
-        crown.current!.setColorAt(i * CROWN.length + k, c.set(greens[(i + k) % greens.length]));
-      });
-    });
-    bushes.forEach((b, i) => {
-      m.compose(v.set(b.x, b.y + b.s * 0.55, b.z), q.identity(), sc.set(b.s * 1.3, b.s, b.s * 1.3)); bush.current!.setMatrixAt(i, m);
-      bush.current!.setColorAt(i, c.set(greens[(i * 7) % greens.length]));
-    });
-    [trunk, crown, bush].forEach((r) => { r.current!.instanceMatrix.needsUpdate = true; if (r.current!.instanceColor) r.current!.instanceColor.needsUpdate = true; });
-  }, [trees, bushes]);
-  return (
-    <>
-      <instancedMesh ref={trunk} args={[undefined, undefined, trees.length]} material={mats.bark} castShadow><cylinderGeometry args={[0.1, 0.2, 3.2, 7]} /></instancedMesh>
-      <instancedMesh ref={crown} args={[undefined, undefined, trees.length * CROWN.length]} material={mats.leaf} castShadow receiveShadow><icosahedronGeometry args={[1, 2]} /></instancedMesh>
-      <instancedMesh ref={bush} args={[undefined, undefined, Math.max(1, bushes.length)]} material={mats.leaf} castShadow receiveShadow><icosahedronGeometry args={[1, 1]} /></instancedMesh>
-    </>
   );
 }
