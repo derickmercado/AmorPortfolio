@@ -13,7 +13,6 @@ interface Props {
 
 interface View { s: number; x: number; y: number }
 const MIN = 1;
-const MAX = 8;
 const FIT: View = { s: 1, x: 0, y: 0 };
 
 /**
@@ -29,6 +28,7 @@ export function ZoomViewer({ items, index, onIndex, onClose }: Props) {
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
   const [view, setView] = useState<View>(FIT);
   const [loaded, setLoaded] = useState(false);
+  const [max, setMax] = useState(1);
   const item = items[index];
   const many = items.length > 1;
 
@@ -47,18 +47,25 @@ export function ZoomViewer({ items, index, onIndex, onClose }: Props) {
     };
   }, []);
 
-  useEffect(() => { setView(FIT); setLoaded(false); }, [index]);
+  useEffect(() => { setView(FIT); setLoaded(false); setMax(1); }, [index]);
+
+  // 100% fits the whole image; the most it zooms is the image's own size, past which it would only blur
+  const measure = useCallback(() => {
+    const img = imgRef.current;
+    if (img?.naturalWidth && img.offsetWidth) setMax(Math.max(1, img.naturalWidth / img.offsetWidth));
+  }, []);
+  useEffect(() => { const on = () => { setView(FIT); measure(); }; window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, [measure]);
 
   /** Keep the image from being dragged out of view. */
   const clamp = useCallback((v: View): View => {
     const stage = stageRef.current, img = imgRef.current;
     if (!stage || !img) return v;
-    const s = Math.min(MAX, Math.max(MIN, v.s));
+    const s = Math.min(max, Math.max(MIN, v.s));
     if (s === 1) return FIT;
     const maxX = Math.max(0, (img.offsetWidth * s - stage.clientWidth) / 2);
     const maxY = Math.max(0, (img.offsetHeight * s - stage.clientHeight) / 2);
     return { s, x: Math.min(maxX, Math.max(-maxX, v.x)), y: Math.min(maxY, Math.max(-maxY, v.y)) };
-  }, []);
+  }, [max]);
 
   /** Zoom by `factor` keeping the point (cx, cy) — client coordinates — still. */
   const zoomAt = useCallback((factor: number, cx?: number, cy?: number, from?: View) => {
@@ -68,11 +75,11 @@ export function ZoomViewer({ items, index, onIndex, onClose }: Props) {
       const r = stage.getBoundingClientRect();
       const px = (cx ?? r.left + r.width / 2) - (r.left + r.width / 2);
       const py = (cy ?? r.top + r.height / 2) - (r.top + r.height / 2);
-      const s = Math.min(MAX, Math.max(MIN, base.s * factor));
+      const s = Math.min(max, Math.max(MIN, base.s * factor));
       const k = s / base.s;
       return clamp({ s, x: px - (px - base.x) * k, y: py - (py - base.y) * k });
     });
-  }, [clamp]);
+  }, [clamp, max]);
 
   // wheel zoom (non-passive so the page never scrolls behind the dialog)
   useEffect(() => {
@@ -159,7 +166,7 @@ export function ZoomViewer({ items, index, onIndex, onClose }: Props) {
 
       <div
         ref={stageRef}
-        className={`zoom__stage${view.s > 1 ? ' is-zoomed' : ''}`}
+        className={`zoom__stage${view.s > 1 ? ' is-zoomed' : max === 1 ? ' is-full' : ''}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -175,7 +182,7 @@ export function ZoomViewer({ items, index, onIndex, onClose }: Props) {
               src={largestSrc(item, 'webp')}
               alt={item.alt}
               draggable={false}
-              onLoad={() => setLoaded(true)}
+              onLoad={() => { setLoaded(true); measure(); }}
               className={loaded ? 'is-loaded' : ''}
             />
           </picture>
@@ -190,7 +197,7 @@ export function ZoomViewer({ items, index, onIndex, onClose }: Props) {
         )}
         <button className="icon-btn" onClick={() => zoomAt(1 / 1.5)} disabled={view.s <= MIN} aria-label="Zoom out (minus key)"><Minus /></button>
         <output className="zoom__level" aria-live="polite">{Math.round(view.s * 100)}%</output>
-        <button className="icon-btn" onClick={() => zoomAt(1.5)} disabled={view.s >= MAX} aria-label="Zoom in (plus key)"><Plus /></button>
+        <button className="icon-btn" onClick={() => zoomAt(1.5)} disabled={view.s >= max - 0.001} aria-label="Zoom in (plus key)"><Plus /></button>
         <button className="icon-btn" onClick={() => setView(FIT)} disabled={view.s === 1} aria-label="Fit to screen (0 key)"><Reset /></button>
         {many && (
           <button className="icon-btn" onClick={() => onIndex((index + 1) % items.length)} aria-label="Next image">

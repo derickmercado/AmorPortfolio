@@ -69,22 +69,8 @@ export interface Section {
   steps?: { label: string; text: string }[];
 }
 
-export type SpecialFeature =
-  | { type: 'massing-steps'; steps: { label: string; text: string }[]; sourcePage: number }
-  | { type: 'section-and-finishes'; finishes: { id: string; label: string; original: boolean }[] }
-  | { type: 'modules'; note: string }
-  | { type: 'track-camera'; note: string };
-
-export interface ModelSpec {
-  /** Drop a GLB here to replace the simplified massing model. */
-  glb: string;
-  /** True only when a real GLB from source/models exists. */
-  hasModel: boolean;
-  /** Shown on screen whenever the fallback massing model is displayed. */
-  fallbackLabel: 'Simplified massing model';
-  /** What the simplified model is built from. */
-  massingBasis: string;
-}
+/** A project part shown short first: a few sentences and key images, with all its sections behind a button. */
+export interface PartSummary { part: string; text: string; images: string[] }
 
 export interface Project {
   slug: string;
@@ -96,8 +82,7 @@ export interface Project {
   intro: string[];
   sections: Section[];
   dimensions: PdfDimension[];
-  model: ModelSpec;
-  feature: SpecialFeature;
-  /** Viewer tools to show; tools with no content are left out. */
-  tools: Array<'views' | 'section' | 'materials' | 'drawings' | 'info'>;
+  /** The few figures shown first, in metres; the full list opens below them. */
+  mainDimensions?: { label: string; value: string }[];
+  parts?: PartSummary[];
 }
