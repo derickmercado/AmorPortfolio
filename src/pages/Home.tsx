@@ -18,10 +18,6 @@ export function Home() {
   useEffect(() => { setSeen((s) => (s.has(index) ? s : new Set(s).add(index))); }, [index]);
 
   useEffect(() => {
-    document.title = `${profile.name}: Architecture Portfolio`;
-  }, []);
-
-  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && e.target.closest('input, textarea, [contenteditable]')) return;
       if (e.key === 'ArrowRight') go(1);

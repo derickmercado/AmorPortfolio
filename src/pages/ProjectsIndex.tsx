@@ -1,13 +1,10 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { projects } from '../content/projects';
-import { profile } from '../content/profile';
 import { Picture } from '../components/Picture';
 import './pages.css';
 
 /** All four projects as tall render cards, after the Contents page of the PDF (p.4). */
 export default function ProjectsIndex() {
-  useEffect(() => { document.title = `Projects: ${profile.name}`; }, []);
   return (
     <div className="container page">
       <header className="page__head">

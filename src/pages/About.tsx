@@ -1,11 +1,8 @@
-import { useEffect } from 'react';
 import { education, experience, honours, profile, software } from '../content/profile';
 import { Picture } from '../components/Picture';
 import './pages.css';
 
 export default function About() {
-  useEffect(() => { document.title = `About: ${profile.name}`; }, []);
-
   return (
     <div className="container page">
       <header className="page__head">

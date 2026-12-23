@@ -24,4 +24,5 @@ const fiberClock: Plugin = {
   },
 };
 
-export default defineConfig({ plugins: [react(), fiberClock] });
+// The preview serves the built pages as the host does: one file per route, 404.html for the rest.
+export default defineConfig(({ isPreview }) => ({ appType: isPreview ? 'mpa' : 'spa', plugins: [react(), fiberClock] }));
