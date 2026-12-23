@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Euler, Matrix4, Quaternion, Vector3, type CatmullRomCurve3 } from 'three';
+import { Euler, MathUtils, Matrix4, PerspectiveCamera, Quaternion, Vector3, type CatmullRomCurve3 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { routeCurve, routePoints, routeSeconds, type GuideData } from './tourPath';
 
@@ -36,15 +36,33 @@ export function TourRig({ data, target, pose, onArrive, onSwipe }: Props) {
   const tmp = useMemo(() => ({ m: new Matrix4(), q: new Quaternion(), q2: new Quaternion(), v: new Vector3(), e: new Euler(0, 0, 0, 'YXZ'), up: new Vector3(0, 1, 0) }), []);
   const lookQuat = (from: Vector3, at: Vector3, out: Quaternion) => out.setFromRotationMatrix(tmp.m.lookAt(from, at, tmp.up));
 
+  // indoors and close to the building, a tall narrow screen needs a wider lens to show as much from side to side
+  const { width, height } = useThree((s) => s.size);
+  const lens = useRef({ from: 0, to: 0, home: 0 });
+  const setLens = (fov: number) => {
+    if (!(camera instanceof PerspectiveCamera) || Math.abs(camera.fov - fov) < 0.01) return;
+    camera.fov = fov; camera.updateProjectionMatrix();
+  };
+  useEffect(() => {
+    if (!(camera instanceof PerspectiveCamera)) return;
+    const home = camera.fov;
+    lens.current.home = home;
+    return () => { camera.fov = home; camera.updateProjectionMatrix(); };
+  }, [camera]);
+
   // a new stop asked for
   useEffect(() => {
     const s = st.current, { at, instant, from } = target;
     const end = pose(at);
     s.yaw = 0; s.pitch = 0;
+    const l = lens.current, across = MathUtils.degToRad(18.5);
+    l.from = camera instanceof PerspectiveCamera ? camera.fov : 0;
+    l.to = data.stops[at].aerial ? l.home : Math.max(l.home, Math.min(70, 2 * MathUtils.radToDeg(Math.atan((Math.tan(across) * height) / width))));
     s.dist = end.position.distanceTo(end.look);
     if (instant || from === null) {
       camera.position.copy(end.position);
       lookQuat(end.position, end.look, camera.quaternion);
+      setLens(l.to);
       s.move = null;
       s.rest = { i: at, base: camera.quaternion.clone() };
       onArrive(at);
@@ -105,6 +123,7 @@ export function TourRig({ data, target, pose, onArrive, onSwipe }: Props) {
       const t = Math.min(1, (performance.now() - m.t0) / m.dur), e = ease(t);
       const p = m.curve.getPointAt(e);
       camera.position.copy(p);
+      setLens(lens.current.from + (lens.current.to - lens.current.from) * e);
       // turn from the starting view to the stop's view; on longer routes look the way you travel in between
       lookQuat(p, m.look1, tmp.q);
       const toEnd = tmp.q2.copy(m.q0).slerp(tmp.q, ease(Math.min(1, t * 1.15)));

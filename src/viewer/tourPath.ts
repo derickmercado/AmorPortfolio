@@ -1,7 +1,7 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 
 /** A stop of the guided tour: where the camera stands and what it looks at. */
-export interface GuideStop { id: string; label: string; caption: string; position: [number, number, number]; look: [number, number, number]; aerial?: boolean }
+export interface GuideStop { id: string; label: string; caption: string; position: [number, number, number]; look: [number, number, number]; aerial?: boolean; /** Where to look on a tall, narrow screen, if not at `look`. */ lookNarrow?: [number, number, number] }
 export interface GuideData { stops: GuideStop[]; routes: Record<string, number[][]> }
 
 /**

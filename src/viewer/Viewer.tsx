@@ -81,14 +81,17 @@ export default function Viewer({ project, config, heroSwitch, onExit }: Props) {
 
   /* ---------------------------------------------------------- camera */
   const covered = useMemo(() => ({ top: 68, bottom: sheet }), [sheet]);
+  /** Views inside the model, a few metres from what they show. */
+  const indoors = useCallback((pos: Vec3, target: Vec3) => !!config.walk && new Vector3(...pos).distanceTo(new Vector3(...target)) < 8.5, [config]);
   /** Views are framed for a landscape screen; back the camera off on portrait ones and for the header. */
   const framed = useCallback((pos: Vec3, target: Vec3): Vec3 => {
+    if (indoors(pos, target)) return pos;   // backing off would go through a wall
     const el = root.current, w = el?.clientWidth ?? 1600, h = el?.clientHeight ?? 900, free = Math.max(200, h - 68);
     const lens = window.innerWidth < window.innerHeight ? Math.tan((19 * Math.PI) / 180) / Math.tan((25 * Math.PI) / 180) : 1;
     const aspect = w / h;
     const k = aspect >= 1.3 ? h / free : Math.max(1, Math.min(2.4, Math.pow(1.3 / aspect, 0.85)) * lens);
     return pos.map((p, i) => target[i] + (p - target[i]) * k) as Vec3;
-  }, []);
+  }, [indoors]);
 
   const flight = useRef<gsap.core.Tween | null>(null);
   /** Move the camera on an arc round the model, so it never passes through it. */
@@ -132,14 +135,18 @@ export default function Viewer({ project, config, heroSwitch, onExit }: Props) {
   }, []);
 
   /** Leave the tour, walk or ride and go to a view: by air when outside, by cross-fade when indoors. */
+  const wasNear = useRef(false);
   const goTo = useCallback((position: Vec3, target: Vec3, id: string | null, cutTo = false) => {
     const p = framed(position, target);
     const ground = mode === 'walk' || (mode === 'tour' && controls.current && controls.current.object.position.y < 12);
+    const near = indoors(position, target);
+    if (controls.current) controls.current.minDistance = near ? 2 : config.minDistance;
     setMode('orbit');
     setTouched(true);
-    if (ground || cutTo) crossfade(() => jump(p, target)); else fly(p, target);
+    if (ground || cutTo || near || wasNear.current) crossfade(() => jump(p, target)); else fly(p, target);
+    wasNear.current = near;
     setView(id);
-  }, [framed, mode, crossfade, jump, fly]);
+  }, [config, indoors, framed, mode, crossfade, jump, fly]);
   const showView = useCallback((id: string) => { const v = config.views.find((x) => x.id === id) ?? config.views[0]; goTo(v.position, v.target, v.id); }, [config, goTo]);
   const home = config.views[0].id;
 
@@ -244,7 +251,7 @@ export default function Viewer({ project, config, heroSwitch, onExit }: Props) {
   const onSwipe = useCallback((dir: 1 | -1) => goStopRef.current(tour.current.at + dir), []);
   const pose = useCallback((i: number) => {
     const s = guide!.stops[i];
-    return { position: new Vector3(...(s.aerial ? framed(s.position, s.look) : s.position)), look: new Vector3(...s.look) };
+    return { position: new Vector3(...(s.aerial ? framed(s.position, s.look) : s.position)), look: new Vector3(...(s.lookNarrow && window.innerWidth < window.innerHeight ? s.lookNarrow : s.look)) };
   }, [guide, framed]);
   const startTour = () => {
     const instant = reducedMotion() || mode === 'walk';

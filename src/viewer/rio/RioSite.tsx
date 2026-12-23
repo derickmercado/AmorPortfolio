@@ -182,7 +182,7 @@ function Planting({ quality }: { quality: Quality }) {
     const trees: TreeSpec[] = (planting.trees as number[][])
       // off the building, except the trees set in the planters under the two skylights (renders pp. 5, 15)
       .filter(([x, , z]) => (!nearBuilding(x, z, 3.5) || underSkylight(x, z)) && clear(x, z))
-      .filter((_, i) => quality === 'high' || i % 2 === 0)
+      .filter(([x, , z], i) => quality === 'high' || i % 2 === 0 || underSkylight(x, z))
       .map(([x, y, z]) => ({ x, y, z, s: 0.85 + rnd() * 0.45, a: rnd() * Math.PI * 2, h: 3 + rnd() * 1.6 }));
     // bushes that the placeholders put against (or through) the glass and timber drums are moved out to clear them
     const bushes = (planting.bushes as number[][])

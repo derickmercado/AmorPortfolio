@@ -2,7 +2,7 @@
   "note": "Guided tour: the stops in order. Captions are the project's own text from the PDF (project description and concept, the site plan’s dimensions) or the page’s caption for the roof deck render. routes: points the camera passes between two stops, in forward order (reversed for Back); checked clear of walls and trees by scripts/sketchup/check-tour.mjs.",
   "stops": [
     {"id":"park","label":"Whole site","caption":"45 m × 221 m. A. Mabini Street, F. Concepcion, Alcalde Jose","position":[112,255,315],"look":[118,0,-25],"aerial":true},
-    {"id":"street","label":"From F. Concepcion","caption":"The Rio Verde’s Center is designed as a welcoming gateway where visitors can arrive, gather, and begin their journey.","position":[22,2.3,-5.9],"look":[21,2.7,-20]},
+    {"id":"street","label":"From F. Concepcion","caption":"The Rio Verde’s Center is designed as a welcoming gateway where visitors can arrive, gather, and begin their journey.","position":[22,2.3,-5.9],"look":[21,2.7,-20],"lookNarrow":[19.3,2.7,-20]},
     {"id":"entrance","label":"Entrance","caption":"The Visitor’s Center is imagined as more than a place to receive guests—it is the first chapter of their journey.","position":[26.5,1.7,-14.6],"look":[26.6,2,-22.2]},
     {"id":"reception","label":"Reception / Information Desk","caption":"Two circular volumes come together to create a flowing sequence, beginning with the reception and information area before leading visitors toward the exhibition and community spaces.","position":[27.1,1.6,-23],"look":[27.9,2.1,-29.1]},
     {"id":"exhibition","label":"Exhibition Area","caption":"…the open exhibition space becomes a place for discovery, learning, and connection.","position":[33.4,1.8,-22.7],"look":[39.2,1.75,-25.3]},
