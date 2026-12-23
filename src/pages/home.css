@@ -11,9 +11,8 @@
 .home__scrim {
   position: absolute; inset: 0; pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.2) 38%, rgba(0, 0, 0, 0) 60%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0) 26%),
-    linear-gradient(0deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.18) 38%, rgba(0, 0, 0, 0) 60%);
+    linear-gradient(0deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.16) 32%, rgba(0, 0, 0, 0) 50%),
+    radial-gradient(ellipse 60% 55% at 0% 28%, rgba(0, 0, 0, 0.36), rgba(0, 0, 0, 0) 100%);
 }
 
 .home__overlay {
@@ -40,38 +39,5 @@
   .home__controls .btn { margin-left: auto; }
 }
 
-/* 3D layer (Stage C): fades in over the renders once the first frame is drawn */
-.home__scene { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s var(--ease); }
-.home--3d .home__scene { opacity: 1; }
-.home--3d .home__slide.is-active .home__img { animation: none; }
-.home__canvas { position: absolute !important; inset: 0; cursor: grab; }
-.home__canvas:active { cursor: grabbing; }
-.home--3d .home__scrim {
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.38) 0%, rgba(0, 0, 0, 0.1) 40%, rgba(0, 0, 0, 0) 60%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0) 22%),
-    linear-gradient(0deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.12) 34%, rgba(0, 0, 0, 0) 55%);
-}
-/* let drags reach the canvas; keep the controls clickable */
-.home__overlay { pointer-events: none; }
-.home__overlay a, .home__overlay button { pointer-events: auto; }
-
-.home__model-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 1rem 0 0; }
-.home__chip {
-  padding: 0.35rem 0.7rem; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 999px;
-  font-size: 0.66rem; letter-spacing: var(--track-mid); text-transform: uppercase;
-}
-.home__render { display: inline-flex; align-items: center; gap: 0.55rem; font-size: 0.72rem; letter-spacing: 0.06em; opacity: 0.92; }
-.home__thumb { width: 3.25rem; height: 2rem; object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.7); }
-
-/* Stage E: legibility of white text over the light clay scene, and visible focus */
-.home--3d .home__scrim {
-  background:
-    radial-gradient(ellipse 85% 62% at 0% 20%, rgba(18, 18, 16, 0.7), rgba(18, 18, 16, 0.62) 50%, rgba(18, 18, 16, 0) 96%),
-    linear-gradient(0deg, rgba(18, 18, 16, 0.8) 0%, rgba(18, 18, 16, 0.5) 24%, rgba(18, 18, 16, 0) 48%);
-}
-.home__name, .home__role, .home__project { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
+.home__name, .home__role, .home__project { text-shadow: 0 1px 14px rgba(0, 0, 0, 0.45); }
 .home :focus-visible { outline: 2px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.55); }
-
-/* Once the 3D scene has faded in, the fallback renders are hidden so none can show through. */
-.home--3d .home__slide { opacity: 0; visibility: hidden; transition: opacity 0.4s 1.2s, visibility 0s 1.6s; }

@@ -1,10 +1,10 @@
-// Check the guided tour's camera moves (src/viewer/rio/tour.json) against her model and the trees.
+// Check the guided tour's camera moves (src/viewer/rio/tour.json) against the model and the trees.
 //
 //   node scripts/sketchup/check-tour.mjs
 //
 // Every move between neighbouring stops, both ways, is sampled along the same curve the viewer
 // flies (src/viewer/tourPath.ts). Between samples five rays are cast (the centre and four offsets
-// of 0.25 m, the camera's near distance plus a margin) against her model; a hit inside one of her
+// of 0.25 m, the camera's near distance plus a margin) against the model; a hit inside one of the
 // doorways counts as passing through the door. Trees and bushes drawn by the site are tested as
 // trunks, crowns and bushes of generous size. Any hit is reported with its place; exit code 1.
 import { readFileSync } from 'node:fs';
@@ -14,10 +14,11 @@ import { routeCurve, routePoints } from '../../src/viewer/tourPath.ts';
 import { DRUMS, SIGHT_LINES } from '../../src/viewer/rio/glbLayout.ts';
 
 const tour = JSON.parse(readFileSync('src/viewer/rio/tour.json', 'utf8'));
+const doors = JSON.parse(readFileSync('src/viewer/rio/doors.json', 'utf8'));
 const planting = JSON.parse(readFileSync('src/viewer/rio/planting.json', 'utf8'));
 const { bvh } = await loadModelBVH();
 
-// the trees the site draws (GlbSite.tsx: none near the building except under its skylights, none in sight lines)
+// the trees the site draws (RioSite.tsx: none near the building except under its skylights, none in sight lines)
 const toSegment = (x, z, a, b) => {
   const dx = b[0] - a[0], dz = b[2] - a[2];
   const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz)));
@@ -38,7 +39,7 @@ function plantClearance(p) {
   return d;
 }
 
-const inDoor = (p) => tour.doors.some(([x, z, r]) => Math.hypot(p.x - x, p.z - z) < r);
+const inDoor = (p) => doors.some(({ x, z, r }) => Math.hypot(p.x - x, p.z - z) < r);
 const OFFSETS = [[0, 0], [0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]];
 const up = new Vector3(0, 1, 0);
 

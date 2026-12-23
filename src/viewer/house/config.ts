@@ -3,54 +3,36 @@ import { HouseMassing } from './HouseMassing';
 import { HouseSite } from './HouseSite';
 import { LEVEL, siteCentre } from './houseData';
 
-const [cx, , cz] = siteCentre;
-const t = siteCentre;
+const [cx, cy, cz] = siteCentre;
 
 export const houseViewer: ViewerConfig = {
   slug: 'two-storey-residence',
-  glb: '/models/two-storey-residence.glb',
-  defaultView: 'perspective',
   views: [
-    { id: 'perspective', label: 'Perspective', position: [cx + 19, 11, cz + 22], target: t },
-    { id: 'front', label: 'Front', position: [cx, 4.2, cz + 27], target: [cx, 3.6, cz] },
-    { id: 'rear', label: 'Rear', position: [cx, 5.5, cz - 26], target: [cx, 3.6, cz] },
-    { id: 'left', label: 'Left', position: [cx - 26, 5, cz], target: [cx, 3.6, cz] },
-    { id: 'right', label: 'Right', position: [cx + 27, 5, cz], target: [cx, 3.6, cz] },
-    { id: 'top', label: 'Top', position: [cx, 36, cz + 0.01], target: [cx, 0, cz] },
-    { id: 'section-long', label: 'Section view', position: [cx + 3, 6.5, cz + 19], target: [cx, 3.4, cz] },
-    { id: 'section-cross', label: 'Section view', position: [cx + 20, 6.5, cz + 3], target: [cx, 3.4, cz] },
-    { id: 'section-plan', label: 'Section view', position: [cx + 8, 22, cz + 14], target: [cx, 2, cz] },
+    { id: 'perspective', label: 'Perspective', position: [cx + 17, 8, cz + 21], target: [cx + 0.4, 3.2, cz + 1.2] },
+    { id: 'front', label: 'Front', position: [cx, cy, cz + 29], target: [cx, cy, cz] },
+    { id: 'rear', label: 'Rear', position: [cx, cy, cz - 28], target: [cx, cy, cz] },
+    { id: 'left', label: 'Left', position: [cx - 28, cy, cz + 1], target: [cx, cy, cz + 1] },
+    { id: 'right', label: 'Right', position: [cx + 29, cy, cz + 1], target: [cx, cy, cz + 1] },
+    { id: 'top', label: 'Top', position: [cx, 34, cz + 0.01], target: [cx, 0, cz] },
   ],
   sections: [
-    { id: 'longitudinal', label: 'Longitudinal (front removed)', axis: 'z', min: 2.2, max: 10.4, initial: 7.5, view: 'section-long' },
-    { id: 'cross', label: 'Cross (side removed)', axis: 'x', min: 2.6, max: 13.9, initial: 9.9, view: 'section-cross' },
-    { id: 'plan', label: 'Plan (roof removed)', axis: 'y', min: 0.8, max: 8.2, initial: 5.2, view: 'section-plan' },
+    { id: 'longitudinal', label: 'Longitudinal', note: 'front removed', axis: 'z', min: 2.2, max: 12.2, initial: 7.0, position: [cx + 3, 6.5, cz + 20], target: [cx, 3.4, cz] },
+    { id: 'cross', label: 'Cross', note: 'side removed', axis: 'x', min: 2.95, max: 14.6, initial: 9.9, position: [cx + 21, 6.5, cz + 3], target: [cx, 3.4, cz] },
+    { id: 'plan', label: 'Plan cut', note: 'upper part removed', axis: 'y', min: 0.8, max: LEVEL.apex + 0.3, initial: 5.2, position: [cx + 6, 24, cz + 13], target: [cx, 2, cz] },
   ],
-  finishes: [
-    { id: 'clay', label: 'White clay', original: true, note: 'Neutral massing, no materials.' },
-    { id: 'original', label: 'As rendered', original: true, note: 'Approximate colours from her render (p.23): cream walls, red roof, timber soffit, stone pier.' },
-    { id: 'study-white', label: 'White render, charcoal roof', original: false },
-    { id: 'study-timber', label: 'Timber cladding, dark roof', original: false },
-    { id: 'study-concrete', label: 'Board-formed concrete', original: false },
+  finishes: [{ id: 'clay', label: 'Clay' }, { id: 'original', label: 'As rendered' }],
+  points: [
+    { id: 'living', position: [11.9, 1.9, 8.9], title: 'Living area', source: 'Living Area (High Ceiling), Ground Floor Plan', view: { position: [24, 4.4, 20.5], target: [12, 2.6, 8.6] } },
+    { id: 'lanai', position: [15, 1.1, 4.1], title: 'Lanai', source: 'Ground Floor Plan', view: { position: [26.5, 4.6, 10.5], target: [14.5, 1.8, 4.2] } },
+    { id: 'porch', position: [9.3, 0.75, 11.1], title: 'Porch', source: 'Ground Floor Plan', view: { position: [13.5, 3.4, 24], target: [10, 1.8, 10.8] } },
+    { id: 'balcony', position: [4.6, LEVEL.secondFfl + 0.15, 11.6], title: 'Balcony', source: 'Second Floor Plan', view: { position: [9, 7.2, 23], target: [4.8, 4.4, 11] } },
+    { id: 'apex', position: [cx, LEVEL.apex, 6.25], title: 'Roof apex', value: '± 8300', source: 'Sections and elevations', view: { position: [20, 13.5, 24], target: [8.2, 6.6, 6.2] } },
   ],
-  infoPoints: [
-    { id: 'apex', position: [cx, LEVEL.apex + 0.35, cz - 0.6], title: 'Roof apex', value: '± 8300', source: 'Sections and elevations, p.25–26' },
-    { id: 'beam', position: [14.8, LEVEL.beam - 0.2, 11.3], title: 'Top of the beam', value: '± 6500', source: 'Sections, p.25' },
-    { id: 'second-ffl', position: [3.6, LEVEL.secondFfl + 0.15, 12.35], title: 'Second F.F.L', value: '± 3700', source: 'Sections, p.25' },
-    { id: 'ffl', position: [10.6, LEVEL.ffl + 0.05, 12.6], title: 'F.F.L', value: '± 600', source: 'Sections, p.25' },
-    { id: 'living', position: [11.8, 2.4, 10.7], title: 'Living Area (High Ceiling)', source: 'Proposed Ground Floor Plan, p.24' },
-    { id: 'lanai', position: [15.1, 1.6, 4.2], title: 'Lanai', source: 'Proposed Ground Floor Plan, p.24' },
-    { id: 'porch', position: [9.2, 0.75, 11.8], title: 'Porch', source: 'Proposed Ground Floor Plan, p.24' },
-    { id: 'balcony', position: [5.6, LEVEL.secondFfl + 1.3, 11.6], title: 'Balcony', source: 'Proposed Second Floor Plan, p.24' },
-    { id: 'setback', position: [3.4, 0.05, 13.8], title: 'Front setback per R1 classification', value: '4500', source: 'Proposed Ground Floor Plan, p.24' },
-    { id: 'lot', position: [19.6, 0.05, 14.6], title: 'Property line', value: '20000 × 15000', source: 'Proposed Ground Floor Plan, p.24' },
-    { id: 'road', position: [10, 0.05, 19.8], title: '10.0 M. road right of way', source: 'Proposed Ground Floor Plan, p.24' },
-  ],
-  minDistance: 7,
+  minDistance: 5,
   maxDistance: 75,
-  shadowExtent: 30,
-  centre: [10, 0, 7],
+  shadowExtent: 17,
+  centre: [9, 0, 7.5],
   Massing: HouseMassing,
   Site: HouseSite,
-  massingNote: 'Built from her plans, sections and elevations (pp. 24–26): grid 11500 × 8500, levels +600 to the roof apex at +8300. Openings and inner walls are approximate.',
+  note: 'Simplified model built from the plans, sections and elevations. Heights of the rear and left windows are not drawn, so they are estimated.',
 };

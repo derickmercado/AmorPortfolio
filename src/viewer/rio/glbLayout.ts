@@ -1,14 +1,14 @@
 import type { Vec3 } from '../types';
 
 /**
- * Where things are in her own SketchUp model (public/models/rio-verde-center.glb), in the site
+ * Where things are in the SketchUp model (public/models/rio-verde-center.glb), in the site
  * frame used by the viewer (metres, y up). Read off the model itself: drum outlines fitted to its
- * glass, timber and roof faces, rooms and furniture from a plan cut at 2.6 m. Her model sits 2–3 m
- * from the traced massing model (layout.ts), so views, walkthrough stops and information points
- * for her model use these positions.
+ * glass, timber and roof faces, rooms and furniture from a plan cut at 2.6 m. The model sits 2–3 m
+ * from the traced massing model, so views, walkthrough stops and information points
+ * for the model use these positions.
  *
- * Streets (her export leaves them out; positions from the gaps her plot and park leave, PDF p.9):
- * F. Concepcion runs along x between her visitor's center plot (z -11.5) and the park (z -4.6);
+ * Streets (the export leaves them out; positions from the gaps the plot and park leave, PDF p.9):
+ * F. Concepcion runs along x between the visitor's center plot (z -11.5) and the park (z -4.6);
  * Alcalde Jose south of the park (z > 22); A. Mabini west of both, beyond the statue plaza at the park's
  * west end (x < -19).
  */
@@ -17,12 +17,10 @@ export const DRUMS = {
   lobby: { x: 28.4, z: -27.6, r: 4.8 },    // reception lobe, north of the entrance
   exhibit: { x: 35.4, z: -20.9, r: 7.9 },  // glass drum: exhibition, lounge, charging
 };
-export const PLAZA_Y = 0.26;   // top of her paving round the building
+export const PLAZA_Y = 0.26;   // top of the paving round the building
 export const PARK_Y = 1.46;    // top of the park's raised ground (scripts/sketchup/park-ground.mjs)
 export const STATUE = { x: -1.2, z: 4.8, top: 8.5 };   // the statue on its stone pedestal, in the plaza at the park's west end
 export const DECK_Y = 4.1;     // roof deck floor
-export const ROOF_Y = 7.6;
-export const ROOF_TOP = 7.44;   // top face of her roof discs (the rim stands a little higher)
 
 export const SPOTS = {
   door: { x: 26.6, z: -22.2 },          // glazed entrance, facing the street (south-south-east)
@@ -40,8 +38,8 @@ export const SPOTS = {
 export const ROADS = {
   concepcion: { z0: -11.3, z1: -4.8 },
   alcalde: { z0: 22.4, z1: 30.4 },
-  mabini: { x0: -27.6, x1: -19.4 },     // west of the statue plaza, which her park begins with (x -19.1)
-  x0: -70, x1: 335,                      // F. Concepcion and Alcalde Jose run the length of the park
+  mabini: { x0: -27.6, x1: -19.4 },     // west of the statue plaza, which the park begins with (x -19.1)
+  x1: 335,                               // where the painted walkway along F. Concepcion ends
 };
 
 /** Lines the main views look along: trees are kept out of these corridors. */

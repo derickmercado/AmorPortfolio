@@ -25,7 +25,7 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 
  * dragging looks round a little; a quick horizontal flick goes to the next or previous stop.
  */
 export function TourRig({ data, target, pose, onArrive, onSwipe }: Props) {
-  const { camera, gl } = useThree();
+  const { camera, gl, invalidate } = useThree();
   const controls = useThree((s) => s.controls) as OrbitControlsImpl | null;
   const st = useRef({
     move: null as null | { curve: CatmullRomCurve3; t0: number; dur: number; q0: Quaternion; look1: Vector3; to: number; long: boolean },
@@ -60,6 +60,7 @@ export function TourRig({ data, target, pose, onArrive, onSwipe }: Props) {
       s.rest = null;
     }
     if (controls) controls.target.copy(end.look);
+    invalidate();
   }, [target]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // drag to look round at a stop; a quick sideways flick moves on
@@ -75,6 +76,7 @@ export function TourRig({ data, target, pose, onArrive, onSwipe }: Props) {
       const k = e.pointerType === 'touch' ? 0.005 : 0.0035;
       st.current.yaw = Math.max(-LOOK_YAW, Math.min(LOOK_YAW, down.yaw - (e.clientX - down.x) * k));
       st.current.pitch = Math.max(-LOOK_PITCH, Math.min(LOOK_PITCH, down.pitch - (e.clientY - down.y) * k));
+      invalidate();
     };
     const onUp = (e: PointerEvent) => {
       if (!down || e.pointerId !== down.id) return;
@@ -93,11 +95,12 @@ export function TourRig({ data, target, pose, onArrive, onSwipe }: Props) {
       el.removeEventListener('pointerdown', onDown); el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerup', onUp); el.removeEventListener('pointercancel', onUp);
     };
-  }, [gl, onSwipe]);
+  }, [gl, onSwipe, invalidate]);
 
   useFrame(() => {
     const s = st.current;
     if (s.move) {
+      invalidate();
       const m = s.move;
       const t = Math.min(1, (performance.now() - m.t0) / m.dur), e = ease(t);
       const p = m.curve.getPointAt(e);

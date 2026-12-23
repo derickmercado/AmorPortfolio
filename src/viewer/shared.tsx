@@ -1,69 +1,152 @@
-import { useMemo } from 'react';
-import { Environment, Lightformer, Sky } from '@react-three/drei';
-import { Color, ExtrudeGeometry, MeshStandardMaterial, Object3D, Path, Shape } from 'three';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Environment, Lightformer } from '@react-three/drei';
+import { BackSide, BufferAttribute, Color, CylinderGeometry, Fog, IcosahedronGeometry, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, ShaderMaterial, Vector3, type BufferGeometry, type Texture } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { Vec3 } from './types';
 
 export type Quality = 'high' | 'low';
 
-export const SUN: Vec3 = [30, 24, 18];
-export const SKY_COLOR = '#dbe6ee';
+const SUN: Vec3 = [30, 24, 18];
+export const HORIZON = '#dfe8ee', ZENITH = '#9fbdd3';
 
-/** Daylight sky, image-based fill light and a sky/ground hemisphere. No network assets. */
-export function Atmosphere({ quality, fog = [60, 190], skyDistance = 4500 }: { quality: Quality; fog?: [number, number]; skyDistance?: number }) {
-  const sky = useMemo(() => new Color(SKY_COLOR), []);
+/**
+ * One sky, one light and one haze for every project, view and finish. The sky is a plain gradient
+ * drawn in screen colours (never tone mapped), and the haze fades the ground into its horizon colour,
+ * so the ground's edge is never seen. No network assets.
+ */
+export function Atmosphere({ quality }: { quality: Quality }) {
+  const dome = useRef<Mesh>(null);
+  const controls = useThree((s) => s.controls) as OrbitControlsImpl | null;
+  const scene = useThree((s) => s.scene);
+  const mat = useMemo(() => new ShaderMaterial({
+    side: BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false,
+    uniforms: { low: { value: new Color(HORIZON).convertLinearToSRGB() }, high: { value: new Color(ZENITH).convertLinearToSRGB() } },
+    vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying vec3 d; uniform vec3 low, high; void main() { float h = smoothstep(0.0, 0.55, normalize(d).y); gl_FragColor = vec4(mix(low, high, h), 1.0); }',
+  }), []);
+  useEffect(() => { scene.fog = new Fog(HORIZON, 50, 200); return () => { scene.fog = null; }; }, [scene]);
+  useFrame(({ camera }) => {
+    dome.current?.position.copy(camera.position);
+    // haze and clipping distances follow how far away the subject is
+    const d = Math.max(30, controls ? camera.position.distanceTo(controls.target) : 60);
+    if (scene.fog instanceof Fog) { scene.fog.near = d * 1.5; scene.fog.far = d * 5; }
+    if (camera instanceof PerspectiveCamera) {
+      const near = Math.min(3, Math.max(0.12, d * 0.006 - 0.06));
+      if (Math.abs(near - camera.near) > near * 0.15) { camera.near = near; camera.far = 5000; camera.updateProjectionMatrix(); }
+    }
+  }, -0.5);
   return (
     <>
-      <fog attach="fog" args={[sky, fog[0], fog[1]]} />
-      <color attach="background" args={[SKY_COLOR]} />
-      <Sky sunPosition={SUN} turbidity={3.2} rayleigh={0.7} mieCoefficient={0.004} mieDirectionalG={0.8} distance={skyDistance} />
-      <Environment resolution={quality === 'high' ? 256 : 64} frames={1} environmentIntensity={0.55}>
+      <mesh ref={dome} material={mat} renderOrder={-1000} frustumCulled={false}><sphereGeometry args={[100, 24, 16]} /></mesh>
+      <Environment resolution={quality === 'high' ? 128 : 64} frames={1} environmentIntensity={0.7}>
         <Lightformer intensity={1.6} color="#ffffff" position={[0, 20, 0]} rotation-x={Math.PI / 2} scale={[40, 40, 1]} />
         <Lightformer intensity={0.9} color="#dce9f5" position={[-25, 6, 10]} rotation-y={Math.PI / 2} scale={[40, 12, 1]} />
         <Lightformer intensity={0.6} color="#fff3e0" position={[25, 6, -10]} rotation-y={-Math.PI / 2} scale={[40, 12, 1]} />
         <Lightformer intensity={0.5} color="#c9d2c0" position={[0, -2, 0]} rotation-x={-Math.PI / 2} scale={[60, 60, 1]} />
       </Environment>
-      <hemisphereLight args={['#e3edf6', '#9ea58b', 0.35]} />
+      <hemisphereLight args={['#e6eef6', '#b9b8a8', 1.05]} />
     </>
   );
 }
 
-let leaves: MeshStandardMaterial[] | null = null;
-let bark: MeshStandardMaterial | null = null;
-export function plantMaterials() {
-  leaves ??= [
-    new MeshStandardMaterial({ color: '#7a9562', roughness: 0.95, flatShading: true }),
-    new MeshStandardMaterial({ color: '#6a8754', roughness: 0.95, flatShading: true }),
-  ];
-  bark ??= new MeshStandardMaterial({ color: '#6b5a49', roughness: 1 });
-  return { leaves, bark };
-}
-
-const CANOPY: Array<[number, number, number, number]> = [[0, 3.6, 0, 1.7], [0.9, 3.0, 0.4, 1.2], [-0.8, 3.2, -0.3, 1.25], [0.1, 4.4, -0.2, 1.1]];
-
-/** Simple low-poly tree, about 6 m tall at scale 1. */
-export function Tree({ position, scale = 1, variant = 0 }: { position: Vec3; scale?: number; variant?: number }) {
-  const { leaves, bark } = plantMaterials();
+/**
+ * Warm sun aimed at `centre`, its shadow covering ±extent metres. The shadow is drawn only when something
+ * changes (`stamp`), not on every frame. The offset along each surface follows the size of a shadow pixel:
+ * a fixed small one left stripes on sunlit walls.
+ */
+export function SunLight({ centre, extent, quality, stamp }: { centre: Vec3; extent: number; quality: Quality; stamp: unknown }) {
+  const { gl, invalidate } = useThree();
+  const target = useMemo(() => new Object3D(), []);
+  const size = quality === 'high' ? (extent > 40 ? 4096 : 2048) : extent > 40 ? 2048 : 1024, k = extent / 30;
+  useEffect(() => { gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true; invalidate(); }, [gl, invalidate, stamp]);
   return (
-    <group position={position} scale={scale}>
-      <mesh position={[0, 1.3, 0]} material={bark} castShadow>
-        <cylinderGeometry args={[0.12, 0.18, 2.6, 7]} />
-      </mesh>
-      {CANOPY.map(([dx, dy, dz, r], k) => (
-        <mesh key={k} position={[dx, dy, dz]} material={leaves[(variant + k) % 2]} castShadow receiveShadow>
-          <icosahedronGeometry args={[r, 1]} />
-        </mesh>
-      ))}
-    </group>
+    <>
+      <primitive object={target} position={centre} />
+      <directionalLight
+        target={target}
+        position={[centre[0] + SUN[0] * k, centre[1] + SUN[1] * k, centre[2] + SUN[2] * k]}
+        intensity={2.7}
+        color="#fff4e4"
+        castShadow
+        shadow-mapSize={[size, size]}
+        shadow-bias={-0.0002}
+        shadow-normalBias={((extent * 2) / size) * 2.2}
+        shadow-radius={2}
+        shadow-camera-left={-extent}
+        shadow-camera-right={extent}
+        shadow-camera-top={extent}
+        shadow-camera-bottom={-extent}
+        shadow-camera-near={1}
+        shadow-camera-far={extent * 4}
+      />
+    </>
   );
 }
 
-export function Shrub({ position, r = 0.5, variant = 0 }: { position: Vec3; r?: number; variant?: number }) {
-  const { leaves } = plantMaterials();
-  return (
-    <mesh position={[position[0], position[1] + r * 0.7, position[2]]} scale={[1, 0.75, 1]} material={leaves[variant % 2]} castShadow receiveShadow>
-      <icosahedronGeometry args={[r, 1]} />
-    </mesh>
-  );
+/* ---------------------------------------------------------------- planting */
+
+const paint = (g: BufferGeometry, hex: string) => {
+  const c = new Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+  g.setAttribute('color', new BufferAttribute(a, 3));
+  g.deleteAttribute('uv');
+  return g.index ? g.toNonIndexed() : g;
+};
+const blob = (x: number, y: number, z: number, r: number, hex: string) => paint(new IcosahedronGeometry(r, 1).translate(x, y, z), hex);
+let treeGeo: BufferGeometry[] | null = null, shrubGeo: BufferGeometry | null = null;
+/** Simple low-poly tree, about 6 m tall at scale 1, as one mesh. */
+function trees() {
+  return (treeGeo ??= [0, 1].map((v) => mergeGeometries([
+    paint(new CylinderGeometry(0.12, 0.18, 2.6, 7).translate(0, 1.3, 0), '#6b5a49'),
+    ...([[0, 3.6, 0, 1.7], [0.9, 3.0, 0.4, 1.2], [-0.8, 3.2, -0.3, 1.25], [0.1, 4.4, -0.2, 1.1]] as const).map(([x, y, z, r], k) => blob(x, y, z, r, (v + k) % 2 ? '#6a8754' : '#7a9562')),
+  ])!));
+}
+const leafMat = () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
+let plain: MeshStandardMaterial | null = null;
+
+/**
+ * Trees. With `clear` (points of the building), a tree standing between the camera and the building fades
+ * until it no longer hides it.
+ */
+export function Trees({ at, clear }: { at: Array<[x: number, z: number, scale: number]>; clear?: Vec3[] }) {
+  const mats = useMemo(() => (clear ? at.map(leafMat) : []), [at, clear]);
+  const pts = useMemo(() => clear?.map((p) => new Vector3(...p)) ?? [], [clear]);
+  const tmp = useMemo(() => ({ c: new Vector3(), d: new Vector3(), q: new Vector3() }), []);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => () => mats.forEach((m) => m.dispose()), [mats]);
+  useFrame(({ camera }, dt) => {
+    if (!mats.length) return;
+    let moving = false;
+    at.forEach(([x, z, s], i) => {
+      const { c, d, q } = tmp, r = 2.5 * s;
+      c.set(x, 3.4 * s, z);
+      const blocks = pts.some((p) => {
+        d.copy(p).sub(camera.position);
+        const len = d.length(); d.divideScalar(len);
+        const t = q.copy(c).sub(camera.position).dot(d);
+        return t > 0 && t < len && q.addScaledVector(d, -t).length() < r;
+      }) || camera.position.distanceTo(c) < r * 1.8 + 1.5;
+      const m = mats[i], want = blocks ? 0.07 : 1;
+      if (Math.abs(m.opacity - want) > 0.005) {
+        m.opacity += (want - m.opacity) * Math.min(1, Math.max(dt, 0.016) * 7);
+        if (Math.abs(m.opacity - want) <= 0.02) m.opacity = want;
+        const see = m.opacity < 1;
+        if (m.transparent !== see) { m.transparent = see; m.depthWrite = !see; m.needsUpdate = true; }
+        moving = true;
+      }
+    });
+    if (moving) invalidate();
+  });
+  plain ??= leafMat();
+  return <>{at.map(([x, z, s], i) => <mesh key={i} geometry={trees()[i % 2]} material={mats[i] ?? plain!} position={[x, 0, z]} rotation-y={i * 2.4} scale={s} castShadow receiveShadow={!clear} />)}</>;
+}
+
+export function Shrubs({ at }: { at: Array<[x: number, z: number, r: number]> }) {
+  shrubGeo ??= paint(new IcosahedronGeometry(1, 1), '#6f8c59');
+  plain ??= leafMat();
+  return <>{at.map(([x, z, r], i) => <mesh key={i} geometry={shrubGeo!} material={plain!} position={[x, r * 0.55, z]} rotation-y={i} scale={[r, r * 0.75, r]} castShadow receiveShadow />)}</>;
 }
 
 /** Deterministic pseudo-random numbers, so planting is the same on every visit. */
@@ -72,85 +155,12 @@ export function seeded(seed: number) {
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 
-/** Ring (annulus) extruded upward: round walls, roof discs with an opening for a tree. */
-export function ringGeometry(outer: number, inner: number, height: number, segments = 64) {
-  const shape = new Shape();
-  shape.absarc(0, 0, outer, 0, Math.PI * 2, false);
-  if (inner > 0) {
-    const hole = new Path();
-    hole.absarc(0, 0, inner, 0, Math.PI * 2, true);
-    shape.holes.push(hole);
-  }
-  const g = new ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: segments });
-  g.rotateX(-Math.PI / 2); // extrude along +y
-  return g;
-}
-
-/** Warm sun with soft shadows, aimed at `centre` and covering ±extent metres. */
-export function SunLight({ centre, extent, quality }: { centre: Vec3; extent: number; quality: Quality }) {
-  const [cx, cy, cz] = centre;
-  const k = extent / 30;
-  const target = useMemo(() => new Object3D(), []);
+/** Flat ground far wider than the haze, so its edge never shows. */
+export function Ground({ x, z, y = 0, color, map }: { x: number; z: number; y?: number; color: string; map?: Texture }) {
   return (
-    <>
-    <primitive object={target} position={centre} />
-    <directionalLight
-      target={target}
-      position={[cx + SUN[0] * k, cy + SUN[1] * k, cz + SUN[2] * k]}
-      intensity={3.4}
-      color="#fff6e8"
-      castShadow
-      shadow-mapSize={quality === 'high' ? [2048, 2048] : [1024, 1024]}
-      shadow-bias={-0.0004}
-      shadow-radius={quality === 'high' ? 5 : 3}
-      shadow-blurSamples={12}
-      shadow-normalBias={0.03}
-      shadow-camera-left={-extent}
-      shadow-camera-right={extent}
-      shadow-camera-top={extent}
-      shadow-camera-bottom={-extent}
-      shadow-camera-near={1}
-      shadow-camera-far={extent * 5}
-    />
-    </>
-  );
-}
-
-/** Tree growing up through roof openings: tall bare trunk, crown above the opening (renders p.10, p.15). */
-export function TallTree({ position, trunk = 8, crown = 1.9, variant = 0 }: { position: Vec3; trunk?: number; crown?: number; variant?: number }) {
-  const { leaves, bark } = plantMaterials();
-  const parts: Array<[number, number, number, number]> = [[0, 0.2, 0, 1], [0.7, -0.3, 0.3, 0.7], [-0.6, -0.15, -0.35, 0.72], [0.1, 0.65, -0.1, 0.62]];
-  return (
-    <group position={position}>
-      <mesh position={[0, trunk / 2, 0]} material={bark} castShadow>
-        <cylinderGeometry args={[0.12, 0.2, trunk, 7]} />
-      </mesh>
-      {parts.map(([dx, dy, dz, k], i) => (
-        <mesh key={i} position={[dx * crown, trunk + dy * crown, dz * crown]} material={leaves[(variant + i) % 2]} castShadow receiveShadow>
-          <icosahedronGeometry args={[crown * k, 1]} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-let fullLeaves: MeshStandardMaterial[] | null = null;
-/** Fuller, smooth-shaded tree for the realistic look: layered crown in varied greens. */
-export function LushTree({ position, scale = 1, variant = 0 }: { position: Vec3; scale?: number; variant?: number }) {
-  fullLeaves ??= ['#4f7a35', '#5f8a3c', '#6e9846', '#46703a'].map((c) => new MeshStandardMaterial({ color: c, roughness: 0.9 }));
-  const { bark } = plantMaterials();
-  const r = seeded(variant * 97 + 13);
-  const blobs = useMemo(() => Array.from({ length: 9 }, () => [(r() - 0.5) * 2.6, 3.1 + r() * 2.2, (r() - 0.5) * 2.6, 0.9 + r() * 0.8] as const), []); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <group position={position} scale={scale} rotation-y={variant}>
-      <mesh position={[0, 1.6, 0]} material={bark} castShadow>
-        <cylinderGeometry args={[0.1, 0.2, 3.2, 8]} />
-      </mesh>
-      {blobs.map(([dx, dy, dz, rr], k) => (
-        <mesh key={k} position={[dx, dy, dz]} material={fullLeaves![(variant + k) % 4]} castShadow receiveShadow>
-          <icosahedronGeometry args={[rr, 2]} />
-        </mesh>
-      ))}
-    </group>
+    <mesh rotation-x={-Math.PI / 2} position={[x, y, z]} receiveShadow>
+      <circleGeometry args={[4500, 48]} />
+      <meshStandardMaterial color={color} map={map ?? null} roughness={1} />
+    </mesh>
   );
 }

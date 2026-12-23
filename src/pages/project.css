@@ -97,13 +97,17 @@
 .project-dims__page { margin-left: 0.5rem; font-size: 0.72rem; color: var(--tan-text); }
 
 /* Render / 3D switch and hero actions */
-.project-hero__switch { position: absolute; z-index: 3; top: calc(var(--header-h) + 1rem); left: var(--gutter); color: var(--ink); }
 .project-hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-top: 1.75rem; }
 .project-hero__actions .project-hero__cue { margin-top: 0; }
 .project-hero__actions .btn svg { width: 1.1rem; height: 1.1rem; }
 .project-hero__note { margin: 1rem 0 0; font-size: 0.85rem; max-width: 46ch; }
 .project-hero--3d { background: #dbe6ee; }
-.viewer-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-soft); font-size: 0.75rem; letter-spacing: var(--track-mid); text-transform: uppercase; }
+/* the render, held until the 3D model is ready */
+.model-loading { position: absolute; inset: 0; z-index: 20; background: #1d1d1d; transition: opacity 0.6s, visibility 0s 0.6s; }
+.model-loading.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+.model-loading img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.72); }
+.model-loading__bar { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(1.75rem, 6vh, 3.5rem); max-width: 22rem; color: #fff; font-size: 0.75rem; letter-spacing: var(--track-mid); text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.model-loading__bar i { display: block; height: 2px; margin-top: 0.8rem; background: #fff; transform-origin: left; transition: transform 0.2s; }
 
 /* hero switch (Render / 3D) */
 .hero-switch {
@@ -112,7 +116,7 @@
 }
 .hero-switch button {
   display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.25rem; padding: 0 0.9rem; border: 0; border-radius: 0.4rem;
-  background: none; cursor: pointer; color: var(--ink); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+  background: none; cursor: pointer; color: var(--ink); white-space: nowrap; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
 }
 .hero-switch button svg { width: 1rem; height: 1rem; }
 .hero-switch button[aria-pressed='true'] { background: var(--ink); color: #fff; }

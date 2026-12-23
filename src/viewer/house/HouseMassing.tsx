@@ -1,67 +1,41 @@
 import { useEffect, useMemo } from 'react';
 import { BoxGeometry, BufferGeometry, Float32BufferAttribute, type Material } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ModelProps } from '../types';
-import { massingMaterial, type Look } from '../materials';
-import { boxes, roof, stair, type Box, type Part } from './houseData';
+import { massingMaterial } from '../materials';
+import { boxes, roof, type Part } from './houseData';
 import { houseFinishes } from './finishes';
+import { SectionCap } from './SectionCap';
 
-function BoxMesh({ box, material }: { box: Box; material: Material }) {
-  const [x0, y0, z0, x1, y1, z1] = box;
-  return (
-    <mesh position={[(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]} material={material} castShadow receiveShadow>
-      <boxGeometry args={[x1 - x0, y1 - y0, z1 - z0]} />
-    </mesh>
-  );
-}
-
-/** Hip roof as four sloped faces plus a flat soffit underneath. */
-function useRoofGeometry() {
+/** One mesh per material: hip roof, its timber soffit and eaves board, and the boxes of houseData. */
+function useGeometry() {
   return useMemo(() => {
-    const { x0, x1, z0, z1, y } = roof.eave;
-    const half = (z1 - z0) / 2;
-    const zm = (z0 + z1) / 2;
-    const r0 = x0 + half, r1 = x1 - half; // ridge ends (equal pitch all round)
-    const Y = roof.apexY;
-    const p = {
-      a: [x0, y, z0], b: [x1, y, z0], c: [x1, y, z1], d: [x0, y, z1],
-      e: [r0, Y, zm], f: [r1, Y, zm],
-    } as const;
-    const tris = [
-      p.d, p.c, p.f, p.d, p.f, p.e, // front slope
-      p.b, p.a, p.e, p.b, p.e, p.f, // rear slope
-      p.a, p.d, p.e,                // left hip
-      p.c, p.b, p.f,                // right hip
-    ];
-    const top = new BufferGeometry();
-    top.setAttribute('position', new Float32BufferAttribute(tris.flat(), 3));
-    top.computeVertexNormals();
-    const soffit = new BoxGeometry(x1 - x0, 0.05, z1 - z0);
-    soffit.translate((x0 + x1) / 2, y - 0.025, zm);
-    const fascia = new BoxGeometry(x1 - x0 + 0.02, 0.22, z1 - z0 + 0.02);
-    fascia.translate((x0 + x1) / 2, y - 0.11, zm);
-    return { top, soffit, fascia };
+    const out = {} as Record<Part, BufferGeometry>;
+    (Object.keys(boxes) as Part[]).forEach((part) => {
+      const parts = boxes[part].map(([x0, y0, z0, x1, y1, z1]) => new BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
+      if (parts.length) out[part] = mergeGeometries(parts)!;
+    });
+    const { x0, x1, z0, z1, y0, y, apex } = roof, half = (z1 - z0) / 2, zm = (z0 + z1) / 2;
+    const [a, b, c, d, e, f] = [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [x0 + half, apex, zm], [x1 - half, apex, zm]];
+    out.roof = new BufferGeometry();
+    out.roof.setAttribute('position', new Float32BufferAttribute([d, c, f, d, f, e, b, a, e, b, e, f, a, d, e, c, b, f].flat(), 3));
+    out.roof.computeVertexNormals();
+    out.soffit = new BoxGeometry(x1 - x0 - 0.02, 0.04, z1 - z0 - 0.02).translate((x0 + x1) / 2, y0 + 0.02, zm);
+    const board = (p0: number, p1: number, q0: number, q1: number) => new BoxGeometry(p1 - p0, y - y0, q1 - q0).translate((p0 + p1) / 2, (y0 + y) / 2, (q0 + q1) / 2);
+    return { parts: out, eaves: mergeGeometries([board(x0, x1, z0, z0 + 0.05), board(x0, x1, z1 - 0.05, z1), board(x0, x0 + 0.05, z0, z1), board(x1 - 0.05, x1, z0, z1)])! };
   }, []);
 }
 
 export function HouseMassing({ finish, clippingPlanes }: ModelProps) {
   const scheme = houseFinishes[finish] ?? houseFinishes.clay;
-  const materials = useMemo(() => {
-    const out = {} as Record<Part, Material>;
-    (Object.keys(scheme) as Part[]).forEach((k) => { out[k] = massingMaterial(scheme[k] as Look, clippingPlanes); });
-    return out;
-  }, [scheme, clippingPlanes]);
-  useEffect(() => () => Object.values(materials).forEach((m) => m.dispose()), [materials]);
-  const roofGeo = useRoofGeometry();
-
+  const mats = useMemo(() => Object.fromEntries((Object.keys(scheme) as Part[]).map((k) => [k, massingMaterial(scheme[k], clippingPlanes) as Material])) as Record<Part, Material>, [scheme, clippingPlanes]);
+  useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
+  const { parts, eaves } = useGeometry();
   return (
     <group name="massing">
-      {(Object.keys(boxes) as Part[]).flatMap((part) =>
-        boxes[part].map((b, i) => <BoxMesh key={`${part}-${i}`} box={b} material={materials[part]} />),
-      )}
-      {stair.map((b, i) => <BoxMesh key={`stair-${i}`} box={b} material={materials.interior} />)}
-      <mesh geometry={roofGeo.top} material={materials.roof} castShadow receiveShadow />
-      <mesh geometry={roofGeo.soffit} material={materials.soffit} castShadow receiveShadow />
-      <mesh geometry={roofGeo.fascia} material={materials.trim} castShadow />
+      {(Object.keys(parts) as Part[]).map((p) => <mesh key={p} name={p} geometry={parts[p]} material={mats[p]} castShadow={p !== 'glass' && p !== 'rail'} receiveShadow />)}
+      <mesh geometry={eaves} material={mats.slab} castShadow receiveShadow />
+      <SectionCap plane={clippingPlanes[0]} />
     </group>
   );
 }
