@@ -82,6 +82,19 @@ blocks, trees, bushes and interior light are
 drawn by the site (`src/viewer/rio/RioSite.tsx`). Positions of the model (drums, rooms, streets)
 are in `src/viewer/rio/glbLayout.ts`; its views, walking places and information points are in `src/viewer/rio/config.ts`.
 
+### Nothing floating (`scripts/sketchup/check-floating.mjs`)
+
+    node --max-old-space-size=3000 scripts/sketchup/check-floating.mjs   # about 15 s, exit code 1 if anything hangs
+
+Run it after every rebuild of the web copy. It finds every part of the model that touches nothing standing on the
+ground (gaps over 10-20 cm). Trees and bushes are drawn by the site and are not part of it (see below).
+
+The statue plaza is about 1.84 m above the building's street in the SketchUp file, with streets that climb to it. Neither
+that ground nor the slopes are in the export, so the site draws the plaza level with the street and step 5 brings
+its statue, timber screen, bollards, railing and walkway down with it. Step 5 also adds the screen's 0.6 m base
+(seen in "perspectives (2).png", missing from the export), rods in place of the swings' chains and the cord
+of the reception lamp.
+
 ### Planting on the ground (`scripts/sketchup/seat-planting.mjs`)
 
 The trees and bushes are Enscape placeholders whose pivots sit at their base (checked: within 4 cm;
