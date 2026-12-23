@@ -19,7 +19,7 @@ export const DRUMS = {
 };
 export const PLAZA_Y = 0.26;   // top of the paving round the building
 export const PARK_Y = 1.46;    // top of the park's raised ground (scripts/sketchup/park-ground.mjs)
-export const STATUE = { x: -1.2, z: 4.8, top: 8.5 };   // the statue on its stone pedestal, in the plaza at the park's west end
+export const STATUE = { x: -1.2, z: 4.8, top: 6.7 };   // the statue on its stone pedestal, in the plaza at the park's west end
 export const DECK_Y = 4.1;     // roof deck floor
 
 export const SPOTS = {
@@ -49,5 +49,5 @@ export const SIGHT_LINES: Array<{ from: Vec3; to: Vec3; width: number }> = [
   { from: [26, 1.6, -8], to: [26.6, 1.6, -22], width: 5 }, // entrance approach
   { from: [14, 1.9, -5.4], to: [25, 2.6, -20], width: 7 },  // walkthrough stop 01
   { from: [58, 22, 13], to: [27, 3, -21], width: 10 },     // walkthrough stop 14, the aerial
-  { from: [17, 1.6, 4.8], to: [-1.2, 6, 4.8], width: 7 },  // explore: the statue in its plaza
+  { from: [17, 1.6, 4.8], to: [-1.2, 4.2, 4.8], width: 7 },  // explore: the statue in its plaza
 ];

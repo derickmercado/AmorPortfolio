@@ -73,6 +73,16 @@ const add = (name, mat, tris, normalOf) => prims.push({
   pos: Float32Array.from(tris.flat()), nor: Float32Array.from(tris.flatMap((v) => normalOf(v))), idx: Uint32Array.from({ length: tris.length }, (_, i) => i),
 });
 
+/** Thin upright rods: [x, z, from, to] each. */
+const addRods = (name, mat, rods, r) => {
+  const tris = [], nors = [];
+  for (const [x, z, y0, y1] of rods) for (let i = 0; i < 6; i++) {
+    const [a, b] = [i, i + 1].map((k) => [Math.cos((k / 6) * Math.PI * 2), Math.sin((k / 6) * Math.PI * 2)]), P = (q, y) => [x + q[0] * r, y, z + q[1] * r], N = (q) => [q[0], 0, q[1]];
+    tris.push(P(a, y0), P(a, y1), P(b, y1), P(a, y0), P(b, y1), P(b, y0)); nors.push(N(a), N(a), N(b), N(a), N(b), N(b));
+  }
+  let k = 0; add(name, mat, tris, () => nors[k++]);
+};
+
 // Pendant over the reception desk: a 72-face ball open at the bottom. A smooth closed globe instead.
 {
   const near = [28.47, 3.25, -26.78], ball = [];
@@ -92,6 +102,7 @@ const add = (name, mat, tris, normalOf) => prims.push({
   const at = (i, j) => { const a = (i / 40) * Math.PI * 2, f = (j / 24) * Math.PI; return [c[0] + r * Math.sin(f) * Math.cos(a), cy + r * Math.cos(f), c[2] + r * Math.sin(f) * Math.sin(a)]; };
   for (let i = 0; i < 40; i++) for (let j = 0; j < 24; j++) { const [A, B, C, D] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]; if (j) tris.push(A, B, C); if (j < 23) tris.push(A, C, D); }
   add('Pendant globe', plain('Pendant globe', '#f7f3ea', 0.35).setEmissiveFactor([0.22, 0.2, 0.16]), tris, (v) => [(v[0] - c[0]) / r, (v[1] - cy) / r, (v[2] - c[2]) / r]);
+  addRods('Pendant cord', plain('Pendant cord', '#8d9094', 0.6), [[28.334, -26.803, 3.6, 4.09]], 0.006);   // hers is thinner than a hair and cannot be seen
   log('pendant: smooth closed globe at', c.map((v) => v.toFixed(2)).join(', '), 'radius', r.toFixed(2), 'height was', (hi[1] - lo[1]).toFixed(2));
 }
 
@@ -186,6 +197,67 @@ const FLOOR_Y = 0.42, DOOR_H = 2.15;
   prims.at(-1).uv = Float32Array.from(under.flatMap(([x, , z]) => [x / 1.2, z / 1.2]));
 }
 
+// The statue plaza (x -19 to 27.75). In her model it stands about 1.84 m up and the streets climb to meet it; that ground
+// is not in her export, and the site draws the plaza level with the street (park-ground.mjs). Everything standing on the
+// plaza comes down with it, each group by the height of the ground it had. The timber screen's stone base
+// (0.6 m, renders "perspectives (2)" and "(3)") is missing from the export as well, and is added under its slats.
+// `check-floating.mjs` tests the result.
+{
+  const STREET = 0.012;
+  const GROUPS = [   // x0, x1, y0, y1, z0, z1, down by
+    ['timber screen', 0, 18.7, 2.35, 5.6, 7.3, 15.9, 1.84 - STREET],
+    ['statue', -5.1, 1.8, 1.8, 9.1, 1.3, 8.2, 1.84 - STREET],
+    ['walkway on Alcalde Jose', 6.6, 30.7, 0.78, 0.9, 19.9, 22, 0.78],      // the rest of this walkway lies at 0.02-0.10 m
+    ['railing on F. Concepcion', 8.5, 22.8, 0.98, 2.5, -4.6, -1.2, 0.91],   // stands on the painted walkway (top 0.09 m)
+    ['bollards on F. Concepcion', -19.5, 8.5, 0.98, 2.2, -4.6, -4.3, 1 - STREET],
+    ['timber boards in the park', 224.5, 225, 2.2, 5.4, 13.4, 14.1, 0.82],   // hang in her file too; the lawn is at 1.46 m
+    ['bollards on Alcalde Jose', -19.5, -7, 0.98, 2.2, 21.5, 22, 1 - STREET],
+  ];
+  const moved = new Map(), v = new Vector3(), e = 0.02;
+  const groupOf = (lo, hi) => GROUPS.find(([, ...b]) => [0, 1, 2].every((k) => lo[k] > b[k * 2] - e && hi[k] < b[k * 2 + 1] + e));
+  const count = (g, n) => moved.set(g[0], (moved.get(g[0]) ?? 0) + n);
+  for (const p of prims) p.mats = p.mats.map((M) => {
+    const b = box(p, M), g = groupOf(b.lo, b.hi);
+    if (g) { count(g, p.idx.length / 3); return new Matrix4().makeTranslation(0, -g[7], 0).multiply(M); }
+    if (p.mats.length > 1 || !GROUPS.some(([, ...q]) => [0, 1, 2].every((k) => b.lo[k] < q[k * 2 + 1] && b.hi[k] > q[k * 2]))) return M;
+    const inv = M.clone().invert(), lowered = [];   // part of a larger mesh: only the faces that lie inside a group
+    for (let t = 0; t < p.idx.length; t += 3) {
+      const id = [0, 1, 2].map((k) => p.idx[t + k]), w = id.map((i) => v.fromArray(p.pos, i * 3).applyMatrix4(M).toArray());
+      const f = groupOf([0, 1, 2].map((k) => Math.min(...w.map((q) => q[k]))), [0, 1, 2].map((k) => Math.max(...w.map((q) => q[k]))));
+      if (!f) continue;
+      count(f, 1);
+      lowered.push([t, w.map((q) => v.set(q[0], q[1] - f[7], q[2]).applyMatrix4(inv).toArray())]);
+    }
+    for (const [t, pos] of lowered) {   // with corners of their own
+      const n = p.pos.length / 3, id = [0, 1, 2].map((k) => p.idx[t + k]), more = (arr, w, get) => { const o = new Float32Array(arr.length + w * 3); o.set(arr); id.forEach((i, k) => o.set(get(i, k), arr.length + w * k)); return o; };
+      if (p.nor) p.nor = more(p.nor, 3, (i) => p.nor.slice(i * 3, i * 3 + 3));
+      if (p.uv) p.uv = more(p.uv, 2, (i) => p.uv.slice(i * 2, i * 2 + 2));
+      p.pos = more(p.pos, 3, (i, k) => pos[k]); for (let k = 0; k < 3; k++) p.idx[t + k] = n + k;
+    }
+    return M;
+  });
+  for (const [name] of GROUPS) { if (!moved.has(name)) throw new Error(`plaza: nothing found for "${name}"`); log('plaza:', name, 'lowered,', moved.get(name), 'faces'); }
+
+  // the base follows the slats: their south-west end, the corner, the north side, the east side
+  const line = [[0.24, 12.13], [3.85, 7.54], [18.5, 7.54], [18.5, 13.73]], half = 0.15, top = 2.45 - 1.84 + STREET, tris = [], nors = [];
+  const quad = (a, b, c, d, n) => { tris.push(a, b, c, a, c, d); for (let i = 0; i < 6; i++) nors.push(n); };
+  const dir = line.slice(1).map((q, i) => { const d = [q[0] - line[i][0], q[1] - line[i][1]], l = Math.hypot(...d); return [d[0] / l, d[1] / l]; });
+  const edge = (sgn) => line.map((q, i) => {   // the line moved sideways, mitred at the corners
+    const a = dir[Math.max(0, i - 1)], b = dir[Math.min(dir.length - 1, i)], n = [-(a[1] + b[1]), a[0] + b[0]], l = Math.hypot(...n), k = (sgn * half) / ((n[0] * -b[1] + n[1] * b[0]) / l);
+    return [q[0] + (n[0] / l) * k, q[1] + (n[1] / l) * k];
+  });
+  const L = edge(1), R = edge(-1), at = (q, y) => [q[0], y, q[1]];
+  for (let i = 0; i < dir.length; i++) {
+    const n = [-dir[i][1], 0, dir[i][0]];
+    quad(at(L[i], 0), at(L[i + 1], 0), at(L[i + 1], top), at(L[i], top), n);
+    quad(at(R[i + 1], 0), at(R[i], 0), at(R[i], top), at(R[i + 1], top), n.map((v) => -v));
+    quad(at(L[i], top), at(L[i + 1], top), at(R[i + 1], top), at(R[i], top), [0, 1, 0]);
+  }
+  for (const [i, s] of [[0, -1], [line.length - 1, 1]]) { const d = dir[Math.min(i, dir.length - 1)]; quad(at(L[i], 0), at(R[i], 0), at(R[i], top), at(L[i], top), [d[0] * s, 0, d[1] * s]); }
+  let c = 0;
+  add('Timber screen base', plain('Timber screen base', '#8d7d70', 0.95), tris, () => nors[c++]);
+}
+
 /* --------------------------------------- double faces, simplification */
 let twins = 0;
 for (const p of prims) {
@@ -199,6 +271,23 @@ for (const p of prims) {
     q.set(k, 1); out.push(...id);
   }
   p.idx = Uint32Array.from(out);
+}
+// The swings hang on chains of 3 cm links, which the next step would drop, leaving the seats in the air: a thin rod
+// takes the place of each chain.
+{
+  const chains = [];
+  for (const p of prims) {
+    if (p.mat.getName() !== 'Material__12') continue;
+    for (const M of p.mats) {
+      const b = box(p, M); if (Math.max(...b.s) > 0.06 || b.lo[1] < 2.2 || b.hi[1] > 3.75) continue;
+      let c = chains.find((q) => Math.hypot(q.x - b.c[0], q.z - b.c[2]) < 0.08);
+      if (!c) chains.push(c = { x: b.c[0], z: b.c[2], y0: 9, y1: 0 });
+      c.y0 = Math.min(c.y0, b.lo[1]); c.y1 = Math.max(c.y1, b.hi[1]);
+    }
+  }
+  const hung = chains.filter((c) => c.y1 - c.y0 > 1);
+  addRods('Swing chains', plain('Swing chains', '#8d9094', 0.5), hung.map((c) => [c.x, c.z, c.y0, c.y1]), 0.008);
+  log('swing chains:', hung.length);
 }
 // screws, key labels, cable clips: under TINY metres across, never seen from eye height
 const TINY = Number(process.env.TINY || 0.04); let specks = 0;
@@ -233,6 +322,7 @@ function tolerance(p, b) {
 function toleranceFor(p, b) {
   const size = Math.max(...b.s), home = inBuilding(b.c[0], b.c[2]);
   if (p.mat.getName() === 'material_182') return 0.0008;   // the curved reception desk
+  if (p.name === '元件_1') return 0.001;                  // the climbing net: its thin ropes hold its ends up
   if (FOLIAGE.test(p.name)) return 0.004;
   if (size > 6) return home ? 0.0008 : 0.004;     // walls, roofs, paths
   if (home) return (size > 1.2 ? 0.005 : 0.004) * SOFT;     // furniture and fittings

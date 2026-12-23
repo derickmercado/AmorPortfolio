@@ -16,7 +16,7 @@ const places: WalkPlace[] = [
   { id: 'exhibition', label: 'Exhibition Area', position: [33.4, floor + eye, -22.7], look: [39.2, 1.8, -25.3], zone: [exhibit.x, floor, exhibit.z, 7.8] },
   { id: 'conference', label: 'Conference Room', position: [17.7, floor + eye, -15.9], look: [15.1, 1.2, -17.6], zone: [sp.conference.x, floor, sp.conference.z, 2.6] },
   { id: 'deck', label: 'Roof deck', position: [29.8, DECK_Y + eye, -16.6], look: [36.4, 6.3, -22.9], zone: [exhibit.x, DECK_Y, exhibit.z, 9.5] },
-  { id: 'plaza', label: 'Plaza (statue)', position: [17, eye, 4.8], look: [STATUE.x, 6, STATUE.z], zone: [1, 0.3, 4.8, 17] },
+  { id: 'plaza', label: 'Plaza (statue)', position: [17, eye, 4.8], look: [STATUE.x, STATUE.top - 2.5, STATUE.z], zone: [1, 0.3, 4.8, 17] },
   { id: 'bath', label: 'Public bathroom', position: [52, onPark, 3.4], look: [52, PARK_Y + 1.1, 8.3], zone: [52.5, PARK_Y, 11, 11] },
   { id: 'playground', label: 'Playground', position: [171, onPark, 3.6], look: [178, PARK_Y + 1.4, 11], zone: [178, PARK_Y, 9, 14] },
 ];
