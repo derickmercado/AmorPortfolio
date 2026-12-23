@@ -1,0 +1,44 @@
+[
+ {
+  "name": "Administrative Office",
+  "x": 18.53,
+  "z": -26.2,
+  "r": 0.62
+ },
+ {
+  "name": "Staff Room",
+  "x": 13.5,
+  "z": -24.27,
+  "r": 0.62
+ },
+ {
+  "name": "Security Office",
+  "x": 13.48,
+  "z": -21.25,
+  "r": 0.62
+ },
+ {
+  "name": "Conference Room",
+  "x": 15.06,
+  "z": -19.39,
+  "r": 0.62
+ },
+ {
+  "name": "Restroom",
+  "x": 19.69,
+  "z": -18.42,
+  "r": 0.62
+ },
+ {
+  "name": "Entrance",
+  "x": 26.6,
+  "z": -22.2,
+  "r": 1.6
+ },
+ {
+  "name": "Administrative wing",
+  "x": 17.7,
+  "z": -20.6,
+  "r": 0.85
+ }
+]

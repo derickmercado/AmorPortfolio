@@ -1,7 +1,7 @@
 .zoom {
   width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
   background: #fff; color: var(--ink);
-  display: grid; grid-template-rows: auto 1fr auto auto;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;
 }
 .zoom:not([open]) { display: none; }
 .zoom::backdrop { background: rgba(255, 255, 255, 0.96); }
@@ -15,14 +15,15 @@
 
 .zoom__stage {
   position: relative; overflow: hidden; touch-action: none; cursor: zoom-in;
-  display: grid; place-items: center; padding: 1rem; user-select: none; -webkit-user-select: none;
+  user-select: none; -webkit-user-select: none;
 }
+.zoom__stage.is-full { cursor: default; }
 .zoom__stage.is-zoomed { cursor: grab; }
 .zoom__stage.is-zoomed:active { cursor: grabbing; }
-.zoom__canvas { transform-origin: center center; will-change: transform; max-width: 100%; max-height: 100%; display: grid; place-items: center; }
+.zoom__canvas { position: absolute; inset: 1rem; transform-origin: center; will-change: transform; }
 .zoom__canvas picture { display: contents; }
 .zoom__canvas img {
-  max-width: calc(100vw - 2rem); max-height: calc(100dvh - 11rem); width: auto; height: auto;
+  position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; width: auto; height: auto;
   opacity: 0; transition: opacity 0.3s;
 }
 .zoom__canvas img.is-loaded { opacity: 1; }

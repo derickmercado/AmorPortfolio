@@ -1,56 +1,33 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import {
-  BackSide, BufferGeometry, CanvasTexture, Color, CylinderGeometry, Euler, IcosahedronGeometry, Matrix4, MeshStandardMaterial,
-  PlaneGeometry, Quaternion, Shape, ShapeGeometry, Vector3, type InstancedMesh,
+  BufferGeometry, Color, CylinderGeometry, Euler, IcosahedronGeometry, Matrix4, MeshStandardMaterial,
+  PlaneGeometry, Quaternion, Vector3, type InstancedMesh,
 } from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import planting from './planting.json';
-import { seeded, SKY_COLOR, type Quality } from '../shared';
+import { Ground, seeded, type Quality } from '../shared';
+import { NEIGHBOURS } from './neighbours';
+import type { SiteProps } from '../types';
 import { asphalt, grass } from '../textures';
-import { DRUMS, PLAZA_Y, ROADS, ROOF_TOP, SIGHT_LINES, SPOTS } from './glbLayout';
+import { DRUMS, PLAZA_Y, ROADS, SIGHT_LINES, SPOTS } from './glbLayout';
 
 /**
- * Setting round her own SketchUp model: her export carries the building, its plot and the park,
- * but not the streets or the neighbourhood. Drawn here after her renders (pp. 5, 10) and site
+ * Setting round the SketchUp model: the export carries the building, its plot and the park,
+ * but not the streets or the neighbourhood. Drawn here after the renders (pp. 5, 10) and site
  * development plan (p.9): the three streets with crosswalks, the painted walkway on the visitor's
- * center side of F. Concepcion, pale blocks for the neighbours, and her trees and bushes (her
- * model only has render-time placeholders for them, so they are drawn at the positions she set).
+ * center side of F. Concepcion, pale blocks for the neighbours, and the trees and bushes (the
+ * model only has render-time placeholders for them, so they are drawn at the positions set in it).
  */
-export function GlbSite({ quality }: { quality: Quality }) {
+export function RioSite({ quality }: SiteProps) {
+  const lawn = useMemo(() => grass([1700, 1700]), []);
   return (
     <group name="site">
-      <FadedGround />
+      <Ground x={140} z={0} y={-0.03} color="#ece9df" map={lawn} />
       <Streets />
       <Neighbours />
       <Planting quality={quality} />
       <InteriorLight quality={quality} />
-      <RoofInfill />
     </group>
-  );
-}
-
-/* ---------------------------------------------------------------- ground */
-
-/** Grass that fades into the sky colour at the edges, so the site does not end at a hard line. */
-function FadedGround() {
-  const mat = useMemo(() => {
-    const c = document.createElement('canvas'); c.width = c.height = 256;
-    const g = c.getContext('2d')!;
-    const grd = g.createRadialGradient(128, 128, 60, 128, 128, 128);
-    grd.addColorStop(0, '#fff'); grd.addColorStop(0.55, '#fff'); grd.addColorStop(1, '#000');
-    g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
-    const alpha = new CanvasTexture(c);
-    return new MeshStandardMaterial({ map: grass([120, 90]), alphaMap: alpha, transparent: true, depthWrite: true, roughness: 0.95 });
-  }, []);
-  const base = useMemo(() => new MeshStandardMaterial({ color: SKY_COLOR, roughness: 1 }), []);
-  return (
-    <>
-      {/* a sky-coloured floor far below, so the faded edge never shows the void */}
-      <mesh rotation-x={-Math.PI / 2} position={[140, -0.5, 0]} material={base}><planeGeometry args={[3000, 3000]} /></mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[140, -0.03, 0]} scale={[1.5, 1, 1]} material={mat} receiveShadow>
-        <planeGeometry args={[620, 620]} />
-      </mesh>
-    </>
   );
 }
 
@@ -59,9 +36,9 @@ function FadedGround() {
 const LANE = '#f2f0ea', YELLOW = '#e3c834';
 function Streets() {
   const m = useMemo(() => {
-    const road = (rx: number, ry: number) => new MeshStandardMaterial({ map: asphalt([rx, ry]), color: '#8d8d8f', roughness: 0.9 });
+    const road = (rx: number, ry: number) => new MeshStandardMaterial({ map: asphalt([rx, ry]), color: '#d8d8da', roughness: 0.9 });
     return {
-      long: road(101, 2), side: road(3, 35),
+      long: road(1000, 2), side: road(3, 875),
       line: new MeshStandardMaterial({ color: LANE, roughness: 0.8 }),
       yellow: new MeshStandardMaterial({ color: YELLOW, roughness: 0.8 }),
       kerb: new MeshStandardMaterial({ color: '#d9d5cd', roughness: 0.9 }),
@@ -71,8 +48,9 @@ function Streets() {
       teal: new MeshStandardMaterial({ color: '#38b9b6', roughness: 0.7 }),
     };
   }, []);
-  const { concepcion: fc, alcalde: aj, mabini: am, x0, x1 } = ROADS;
-  const len = x1 - x0, cx = (x0 + x1) / 2;
+  const { concepcion: fc, alcalde: aj, mabini: am, x1 } = ROADS;
+  // the streets run on into the haze, so none of them ends in sight
+  const len = 4000, cx = 140;
   const y = 0.02;
   const flat = (w: number, d: number) => new PlaneGeometry(w, d).rotateX(-Math.PI / 2);
   const g = useMemo(() => ({ long: (w: number) => flat(len, w), cross: flat(0.5, 1), bar: flat(1, 0.12) }), [len]);
@@ -97,7 +75,7 @@ function Streets() {
 
   return (
     <group name="streets">
-      {/* F. Concepcion (between her plot and the park) and Alcalde Jose (south of the park) */}
+      {/* F. Concepcion (between the plot and the park) and Alcalde Jose (south of the park) */}
       {[fc, aj].map((r, i) => (
         <group key={i}>
           <mesh geometry={g.long(r.z1 - r.z0)} material={m.long} position={[cx, y, (r.z0 + r.z1) / 2]} receiveShadow />
@@ -108,9 +86,9 @@ function Streets() {
         </group>
       ))}
       {/* A. Mabini Street, west of the plot and the park */}
-      <mesh geometry={flat(am.x1 - am.x0, 160)} material={m.side} position={[(am.x0 + am.x1) / 2, y + 0.002, 8]} receiveShadow />
-      <mesh geometry={g.bar} material={m.line} position={[(am.x0 + am.x1) / 2, y + 0.006, 8]} scale={[160, 1, 1]} rotation-y={Math.PI / 2} />
-      {/* sidewalk on her plot's street edge and on the far side of Alcalde Jose */}
+      <mesh geometry={flat(am.x1 - am.x0, 4000)} material={m.side} position={[(am.x0 + am.x1) / 2, y + 0.002, 8]} receiveShadow />
+      <mesh geometry={g.bar} material={m.line} position={[(am.x0 + am.x1) / 2, y + 0.006, 8]} scale={[4000, 1, 1]} rotation-y={Math.PI / 2} />
+      {/* sidewalk on the plot's street edge and on the far side of Alcalde Jose */}
       <mesh geometry={flat(len, 1.6)} material={m.walk} position={[cx, 0.05, aj.z1 + 0.8]} receiveShadow />
 
       {/* painted walkway on the visitor's center side of F. Concepcion: blue, teal and pink bands from the kerb in (renders pp. 5, 10, 15) */}
@@ -130,27 +108,10 @@ function Streets() {
 
 /* ------------------------------------------------------------ neighbours */
 
-/** Simple pale blocks where her site plan (p.9) and render p.5 show neighbouring buildings. */
+/** Simple pale blocks where the site plan (p.9) and render p.5 show neighbouring buildings. */
 function Neighbours() {
   const ref = useRef<InstancedMesh>(null);
-  const blocks = useMemo(() => {
-    const r = seeded(5);
-    const out: Array<[number, number, number, number, number, number]> = []; // x, z, w, d, h, shade
-    const row = (x0: number, x1: number, z0: number, z1: number) => {
-      for (let x = x0; x < x1;) {
-        const w = 12 + r() * 20, d = 10 + r() * (z1 - z0 - 10), h = 5 + r() * 11;
-        out.push([x + w / 2, z0 + d / 2 + r() * Math.max(0, z1 - z0 - d), w, d, h, r()]);
-        x += w + 3 + r() * 6;
-      }
-    };
-    row(58, 330, -46, -24);                         // north of F. Concepcion, east of her plot: set back from the curved stair, leaving the gap of p.9
-    row(-6, 330, ROADS.alcalde.z1 + 5, 62);        // south of Alcalde Jose
-    for (let z = -60; z < 60;) {                    // west of A. Mabini
-      const d = 12 + r() * 16, w = 12 + r() * 14, h = 6 + r() * 12;
-      out.push([ROADS.mabini.x0 - 4 - w / 2, z + d / 2, w, d, h, r()]); z += d + 4 + r() * 5;
-    }
-    return out;
-  }, []);
+  const blocks = NEIGHBOURS;
   const mat = useMemo(() => new MeshStandardMaterial({ color: '#ffffff', roughness: 0.95 }), []);
   useLayoutEffect(() => {
     const mtx = new Matrix4(), c = new Color();
@@ -180,8 +141,10 @@ const underSkylight = (x: number, z: number) => [DRUMS.admin, DRUMS.exhibit].som
 const nearBuilding = (x: number, z: number, pad: number) => Object.values(DRUMS).some((d) => Math.hypot(x - d.x, z - d.z) < d.r + pad);
 
 /** A crown clump: an icosphere pushed in and out by smooth noise, so crowns read as foliage, not balls. */
-function clump(seed: number) {
-  const g = mergeVertices(new IcosahedronGeometry(1, 3));
+function clump(seed: number, detail = 2) {
+  const base = new IcosahedronGeometry(1, detail);
+  base.deleteAttribute('uv'); base.deleteAttribute('normal');
+  const g = mergeVertices(base);
   const p = g.attributes.position, v = new Vector3();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
@@ -200,7 +163,7 @@ function clump(seed: number) {
  * or hedge set at the ground's height touches it all round instead of resting on a rounded tip.
  */
 function groundedClump(seed: number) {
-  const g = clump(seed);
+  const g = clump(seed, 1);
   const p = g.attributes.position;
   let top = -Infinity;
   for (let i = 0; i < p.count; i++) { const y = Math.max(p.getY(i), -0.55); p.setY(i, y + 0.55); top = Math.max(top, y + 0.55); }
@@ -217,11 +180,11 @@ function Planting({ quality }: { quality: Quality }) {
     const rnd = seeded(11);
     const clear = (x: number, z: number) => !SIGHT_LINES.some((l) => toSegment(x, z, l.from, l.to) < l.width / 2);
     const trees: TreeSpec[] = (planting.trees as number[][])
-      // off the building, except the trees she set in the planters under the two skylights (renders pp. 5, 15)
+      // off the building, except the trees set in the planters under the two skylights (renders pp. 5, 15)
       .filter(([x, , z]) => (!nearBuilding(x, z, 3.5) || underSkylight(x, z)) && clear(x, z))
-      .filter((_, i) => quality === 'high' || i % 2 === 0)
+      .filter(([x, , z], i) => quality === 'high' || i % 2 === 0 || underSkylight(x, z))
       .map(([x, y, z]) => ({ x, y, z, s: 0.85 + rnd() * 0.45, a: rnd() * Math.PI * 2, h: 3 + rnd() * 1.6 }));
-    // bushes that her placeholders put against (or through) the glass and timber drums are moved out to clear them
+    // bushes that the placeholders put against (or through) the glass and timber drums are moved out to clear them
     const bushes = (planting.bushes as number[][])
       .filter((_, i) => i % (quality === 'high' ? 1 : 3) === 0)
       .map(([x, y, z, ...rest]) => {
@@ -230,7 +193,9 @@ function Planting({ quality }: { quality: Quality }) {
           if (dist < d.r + 0.75) {
             if (dist < d.r - 0.2) return null;   // inside the building: drop
             const k = (d.r + 0.8) / Math.max(dist, 0.01);
-            return { x: d.x + (x - d.x) * k, y, z: d.z + (z - d.z) * k, s: 0.35 + rnd() * 0.25 };
+            const at = { x: d.x + (x - d.x) * k, y, z: d.z + (z - d.z) * k, s: 0.35 + rnd() * 0.25 };
+            // not onto the path to the entrance
+            return at.z < -13 && toSegment(at.x, at.z, [SPOTS.door.x, 0, SPOTS.door.z], [26.6, 0, -13]) < 1.6 ? null : at;
           }
         }
         // a 4th value is the room to the nearest wall: foliage spreads 1.35 x scale, kept inside it
@@ -242,7 +207,7 @@ function Planting({ quality }: { quality: Quality }) {
   }, [quality]);
   // hedge modules: [centre x, ground y, centre z, length, depth, height, angle in degrees]
   const hedges = (planting.hedges ?? []) as number[][];
-  // planters whose fill is missing from her model: soil under the plants she set in them
+  // planters whose fill is missing from the model: soil under the plants set in them
   const beds = (planting.beds ?? []) as number[][];
   return (
     <>
@@ -252,7 +217,7 @@ function Planting({ quality }: { quality: Quality }) {
   );
 }
 
-/** Planted soil filling a planter to the height her plants stand at: discs that merge along a bed. */
+/** Planted soil filling a planter to the height the plants stand at: discs that merge along a bed. */
 function PlanterFill({ beds }: { beds: number[][] }) {
   const ref = useRef<InstancedMesh>(null);
   const mat = useMemo(() => new MeshStandardMaterial({ map: grass([0.6, 0.6]), color: '#8f9a6c', roughness: 1 }), []);
@@ -339,55 +304,22 @@ function InstancedTrees({ trees, bushes, hedges }: { trees: TreeSpec[]; bushes: 
   );
 }
 
-/* ----------------------------------------------------------- roof infill */
-
-/**
- * Her roof is three discs (the two drums and the reception lobe). Over the entrance, between them,
- * her model leaves a wedge open above the middle volume; her plans (p.9 roof shape, p.11) show it
- * roofed. This fills that wedge, just under her roof surfaces, so only the gap shows: terracotta on
- * top, timber soffit below.
- */
-function RoofInfill() {
-  const geo = useMemo(() => {
-    const { admin, lobby, exhibit } = DRUMS;
-    const sh = new Shape();
-    // corners sit inside the roof discs but clear of the two skylight openings at the drum centres
-    const pts: Array<[number, number]> = [[admin.x + 3.6, admin.z - 0.8], [lobby.x, lobby.z], [exhibit.x - 3.6, exhibit.z - 1.7], [exhibit.x - 5.9, -19.6], [admin.x + 6.4, -19.6]];
-    // shape in (x, -z) so it lies flat after rotating about x
-    sh.moveTo(pts[0][0], -pts[0][1]);
-    pts.slice(1).forEach(([x, z]) => sh.lineTo(x, -z));
-    const g = new ShapeGeometry(sh);
-    g.rotateX(-Math.PI / 2);
-    return g;
-  }, []);
-  const mats = useMemo(() => ({
-    top: new MeshStandardMaterial({ color: '#b5643f', roughness: 0.85 }),
-    soffit: new MeshStandardMaterial({ color: '#6b4a32', roughness: 0.85, side: BackSide }),
-  }), []);
-  return (
-    <group name="roof-infill">
-      <mesh geometry={geo} material={mats.top} position-y={ROOF_TOP - 0.02} castShadow receiveShadow />
-      <mesh geometry={geo} material={mats.soffit} position-y={ROOF_TOP - 0.07} receiveShadow />
-    </group>
-  );
-}
-
 /* ------------------------------------------------------- interior light */
 
 /**
- * Soft, warm light inside the drums, like her interior renders (p.14): the rooms read as lit
+ * Soft, warm light inside the drums, like the interior renders (p.14): the rooms read as lit
  * through the glass instead of dark. No shadows, so it costs little.
  */
 function InteriorLight({ quality }: { quality: Quality }) {
-  const { admin, lobby, exhibit } = DRUMS;
-  // One light at the centre of each space, its range (r) short of the glass: the drum walls and the deck's
+  const { lobby, exhibit } = DRUMS;
+  // The administrative court has its own skylight and needs none. One light at the centre of each space, its range (r) short of the glass: the drum walls and the deck's
   // glass rail sit about 7.9 m out, and a light reaching them showed as a bright spot on the glass.
   const lights: Array<[number, number, number, number, number]> = [
-    [exhibit.x, 2.8, exhibit.z, 30, 6.5], [admin.x, 2.8, admin.z, 22, 6.5], [lobby.x, 2.8, lobby.z, 16, 4.6],
+    [exhibit.x, 2.8, exhibit.z, 20, 6.5], [lobby.x, 2.8, lobby.z, 12, 4.6],
   ];
   return (
     <group name="interior-light">
-      {lights.slice(0, quality === 'high' ? lights.length : 2).map(([x, y, z, i, r], k) => (
+      {lights.slice(0, quality === 'high' ? 2 : 1).map(([x, y, z, i, r], k) => (
         <pointLight key={k} position={[x, y, z]} intensity={i} distance={r} decay={2} color="#ffe6cc" />
       ))}
     </group>

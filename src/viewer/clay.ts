@@ -14,7 +14,6 @@ export const CLAY: Record<string, Look> = {
   rail: { color: '#c9d3d8', roughness: 0.05, metalness: 0.1, opacity: 0.3 },
   paving: { color: '#dedad2', roughness: 0.95 },
   road: { color: '#9a9c9c', roughness: 0.9 },
-  grass: { color: '#b4bc9f', roughness: 1 },
 };
 
 /** One material per palette entry, rebuilt when the clipping planes change. */

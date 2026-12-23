@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, MeshStandardMaterial, PlaneGeometry } from 'three';
-import type { ModelProps } from '../types';
-import { seeded, Tree, type Quality } from '../shared';
+import type { ModelProps, SiteProps } from '../types';
+import { Ground, seeded, Trees } from '../shared';
 import { useClay } from '../clay';
 
 /**
@@ -12,7 +12,7 @@ import { useClay } from '../clay';
  * Metres, origin at the station centre; the track runs along x.
  */
 export const STATION = { halfL: 42, halfW: 13, concourse: [7, 12.2] as const, platformY: 12.2, roofY: 18 };
-export const TRACK = { y: 12.2, halfW: 4.2, from: -420, to: 420 };
+export const TRACK = { y: 12.2, halfW: 4.2, from: -1500, to: 1500 };
 
 function useWaveRoof() {
   return useMemo(() => {
@@ -171,7 +171,7 @@ export function Viaduct({ trainX = 0 }: { trainX?: number }) {
   );
 }
 
-export function BgcSite({ quality }: { quality: Quality }) {
+export function BgcSite({ quality }: SiteProps) {
   const mats = useClay([]);
   const towers = useMemo(() => {
     const rnd = seeded(5);
@@ -186,16 +186,16 @@ export function BgcSite({ quality }: { quality: Quality }) {
   }, [quality]);
   return (
     <group name="site">
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0, 0]} material={mats.grass} receiveShadow><planeGeometry args={[900, 600]} /></mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 0]} material={mats.road} receiveShadow><planeGeometry args={[900, 22]} /></mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.012, 20]} material={mats.paving} receiveShadow><planeGeometry args={[140, 14]} /></mesh>
+      <Ground x={0} z={0} color="#a9b48f" />
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.03, 0]} material={mats.road} receiveShadow><planeGeometry args={[6000, 22]} /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.05, 20]} material={mats.paving} receiveShadow><planeGeometry args={[140, 14]} /></mesh>
       {/* neighbouring towers as plain context blocks (site analysis, p.32) */}
       {towers.map((t, i) => (
         <mesh key={i} position={[t.x, t.h / 2, t.z]} material={mats.base} castShadow receiveShadow>
           <boxGeometry args={[t.w, t.h, t.d]} />
         </mesh>
       ))}
-      {trees.map(([x, z, s], i) => <Tree key={i} position={[x, 0, z]} scale={s} variant={i} />)}
+      <Trees at={trees} />
       <Viaduct />
     </group>
   );

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import { profile } from '../content/profile';
 import { projects } from '../content/projects';
+import { metaFor, notFound, SITE } from '../content/meta';
 import './layout.css';
 
 export function Layout() {
@@ -10,6 +11,20 @@ export function Layout() {
   const isHome = pathname === '/';
 
   useEffect(() => setMenuOpen(false), [pathname]);
+  // the built pages carry these already; keep them right while moving between pages
+  useEffect(() => {
+    const m = metaFor(pathname), set = (sel: string, attr: string, v: string) => document.head.querySelector(sel)?.setAttribute(attr, v);
+    const { title, description } = m ?? notFound;
+    document.title = title;
+    set('meta[name="description"]', 'content', description);
+    if (!m) return;
+    set('link[rel="canonical"]', 'href', SITE + m.path);
+    set('meta[property="og:title"]', 'content', title);
+    set('meta[property="og:description"]', 'content', description);
+    set('meta[property="og:url"]', 'content', SITE + m.path);
+    set('meta[property="og:image"]', 'content', SITE + m.ogImage);
+    set('meta[property="og:image:alt"]', 'content', m.image.alt);
+  }, [pathname]);
   useEffect(() => {
     if (!menuOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);

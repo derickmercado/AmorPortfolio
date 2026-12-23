@@ -1,63 +1,29 @@
 import { Line } from '@react-three/drei';
-import type { Quality } from '../shared';
-import { Shrub, Tree } from '../shared';
-import type { Vec3 } from '../types';
-
-/* ------------------------------------------------------------- planting */
+import { Ground, Shrubs, Trees } from '../shared';
+import type { SiteProps, Vec3 } from '../types';
+import { outline } from './houseData';
 
 const TREES: Array<[number, number, number]> = [
-  // [x, z, scale]: around the lot, never inside the building footprint
+  // [x, z, scale]: round the lot, never inside the building footprint
   [-4.5, 3, 1.1], [-6.5, 11, 0.9], [-3.5, -4, 1.2], [4, -6.5, 1], [12.5, -7, 1.3], [21, -3.5, 1],
-  [24.5, 6.5, 1.15], [26.5, 13.5, 0.9], [18.6, 13.4, 0.75], [-10, 22, 1.2], [31, 23, 1.1], [17.5, -12, 1.2],
-  [-14, -2, 1.3], [35, 2, 1.25],
+  [24.5, 6.5, 1.15], [26.5, 13.5, 0.9], [18.6, 13.4, 0.6], [-10, 25.5, 1.2], [31, 26, 1.1], [17.5, -12, 1.2], [-14, -2, 1.3], [35, 2, 1.25],
 ];
 const SHRUBS: Array<[number, number, number]> = [
-  [7.3, 12.85, 0.45], [8.4, 12.9, 0.5], [9.5, 12.85, 0.42], [10.6, 12.9, 0.5], [11.7, 12.85, 0.45],
-  [15.3, 7.4, 0.5], [15.4, 8.6, 0.45], [15.3, 9.8, 0.5], [17.6, 2.4, 0.6], [1.0, 1.2, 0.55], [3.2, 0.8, 0.5],
+  [7.4, 13.1, 0.42], [8.4, 13.2, 0.48], [9.4, 13.1, 0.4], [10.4, 13.2, 0.46], [16.6, 7.4, 0.5], [16.7, 8.5, 0.45], [17.4, 2.4, 0.6], [18.6, 3.4, 0.5], [18.7, 1.4, 0.55], [19, 11.6, 0.45],
 ];
+const LOT: Vec3[] = [[0, 0.03, 0], [20, 0.03, 0], [20, 0.03, 15], [0, 0.03, 15], [0, 0.03, 0]];
 
-function Planting({ quality }: { quality: Quality }) {
-  const trees = quality === 'low' ? TREES.slice(0, 9) : TREES;
-  return (
-    <group name="planting">
-      {trees.map(([x, z, s], i) => <Tree key={i} position={[x, 0, z]} scale={s} variant={i} />)}
-      {SHRUBS.map(([x, z, r], i) => <Shrub key={`s${i}`} position={[x, 0, z]} r={r} variant={i} />)}
-    </group>
-  );
-}
-
-/* ----------------------------------------------------------------- site */
-
-function Ground({ radius }: { radius: number }) {
-  const line: Vec3[] = [[0, 0.03, 0], [20, 0.03, 0], [20, 0.03, 15], [0, 0.03, 15], [0, 0.03, 0]];
+/** Lot, road and planting round the house (property line and 10.0 m road from the ground floor plan, p.24). */
+export function HouseSite({ quality }: SiteProps) {
   return (
     <group name="site">
-      <mesh rotation-x={-Math.PI / 2} position={[10, 0, 7.5]} receiveShadow>
-        <circleGeometry args={[radius * 4, 64]} />
-        <meshStandardMaterial color="#b4bc9f" roughness={1} />
-      </mesh>
-      {/* lot paving within the property line */}
-      <mesh rotation-x={-Math.PI / 2} position={[10, 0.01, 7.5]} receiveShadow>
-        <planeGeometry args={[20, 15]} />
-        <meshStandardMaterial color="#dedad2" roughness={0.95} />
-      </mesh>
-      {/* 10.0 m road right of way in front of the lot */}
-      <mesh rotation-x={-Math.PI / 2} position={[10, 0.015, 20]} receiveShadow>
-        <planeGeometry args={[radius * 5, 10]} />
-        <meshStandardMaterial color="#9a9c9c" roughness={0.9} />
-      </mesh>
-      <Line points={line} color="#7a6a5b" lineWidth={1.4} dashed dashSize={0.6} gapSize={0.35} />
+      <Ground x={10} z={7.5} y={-0.02} color="#a9b48f" />
+      <mesh rotation-x={-Math.PI / 2} position={[10, 0.004, 7.5]} receiveShadow><planeGeometry args={[20, 15]} /><meshStandardMaterial color="#c3c9ad" roughness={0.95} /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[3.4, 0.012, 12.3]} receiveShadow><planeGeometry args={[6.8, 5.4]} /><meshStandardMaterial color="#d3cec5" roughness={0.95} /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[10, 0.008, 20]} receiveShadow><planeGeometry args={[4000, 10]} /><meshStandardMaterial color="#97999a" roughness={0.9} /></mesh>
+      <Line points={LOT} color="#7a6a5b" lineWidth={1.4} dashed dashSize={0.6} gapSize={0.35} />
+      <Trees at={quality === 'low' ? TREES.slice(0, 9) : TREES} clear={outline} />
+      <Shrubs at={SHRUBS} />
     </group>
-  );
-}
-
-
-/** Lot, road and planting around the house (property line and road width from p.24). */
-export function HouseSite({ quality }: { quality: Quality }) {
-  return (
-    <>
-      <Ground radius={28} />
-      <Planting quality={quality} />
-    </>
   );
 }

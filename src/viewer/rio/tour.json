@@ -1,25 +1,24 @@
 {
-  "note": "Guided tour of her model: the Go To stops in order. Captions are her own text from the PDF (project description and concept, the site plan’s dimensions) or the page’s caption for her roof deck render. routes: points the camera passes between two stops, in forward order (reversed for Back); checked clear of walls and trees by scripts/sketchup/check-tour.mjs.",
+  "note": "Guided tour: the stops in order. Captions are the project's own text from the PDF (project description and concept, the site plan’s dimensions) or the page’s caption for the roof deck render. routes: points the camera passes between two stops, in forward order (reversed for Back); checked clear of walls and trees by scripts/sketchup/check-tour.mjs.",
   "stops": [
     {"id":"park","label":"Whole site","caption":"45 m × 221 m. A. Mabini Street, F. Concepcion, Alcalde Jose","position":[112,255,315],"look":[118,0,-25],"aerial":true},
-    {"id":"street","label":"From F. Concepcion","caption":"The Rio Verde’s Center is designed as a welcoming gateway where visitors can arrive, gather, and begin their journey.","position":[14,1.9,-5.4],"look":[22,2.8,-19]},
-    {"id":"entrance","label":"Entrance","caption":"The Visitor’s Center is imagined as more than a place to receive guests—it is the first chapter of their journey.","position":[25.6,1.6,-14.5],"look":[26.6,2,-22.2]},
+    {"id":"street","label":"From F. Concepcion","caption":"The Rio Verde’s Center is designed as a welcoming gateway where visitors can arrive, gather, and begin their journey.","position":[22,2.3,-5.9],"look":[21,2.7,-20],"lookNarrow":[19.3,2.7,-20]},
+    {"id":"entrance","label":"Entrance","caption":"The Visitor’s Center is imagined as more than a place to receive guests—it is the first chapter of their journey.","position":[26.5,1.7,-14.6],"look":[26.6,2,-22.2]},
     {"id":"reception","label":"Reception / Information Desk","caption":"Two circular volumes come together to create a flowing sequence, beginning with the reception and information area before leading visitors toward the exhibition and community spaces.","position":[27.1,1.6,-23],"look":[27.9,2.1,-29.1]},
-    {"id":"exhibition","label":"Exhibition Area","caption":"…the open exhibition space becomes a place for discovery, learning, and connection.","position":[34.2,1.6,-20.2],"look":[39.3,1.6,-25.4]},
+    {"id":"exhibition","label":"Exhibition Area","caption":"…the open exhibition space becomes a place for discovery, learning, and connection.","position":[33.4,1.8,-22.7],"look":[39.2,1.75,-25.3]},
     {"id":"planter","label":"Planter under the skylight","caption":"As visitors move through the curved spaces, they encounter areas to rest, recharge, gather, and engage with the community.","position":[32,1.5,-24.4],"look":[36.1,1.6,-20.8]},
     {"id":"stair","label":"Curved stair","caption":"Every curve guides the journey, and every space tells a story…","position":[44.4,1.9,-14.6],"look":[46.2,3,-19]},
     {"id":"deck","label":"Roof deck","caption":"Roof deck dining area under a timber canopy with a circular opening around a tree","position":[29.8,5.7,-16.6],"look":[36.4,6.5,-22.9]},
     {"id":"perspective","label":"Perspective","caption":"More than a place for information, the Visitor’s Center becomes the first experience that shapes how visitors remember the site.","position":[63,19,1],"look":[26,3.5,-18],"aerial":true}
   ],
   "routes": {
-    "park>street": [[40,40,-6],[20,6,-8]],
-    "street>entrance": [[20,1.8,-9.5]],
-    "entrance>reception": [[26.25,1.6,-19.6],[26.6,1.6,-22.2]],
+    "park>street": [[40,40,-2],[24,7,-5]],
+    "street>entrance": [[24.6,1.9,-9.4]],
+    "entrance>reception": [[26.5,1.65,-19],[26.6,1.6,-22.2]],
     "reception>exhibition": [[30.5,1.6,-23]],
     "exhibition>planter": [],
     "planter>stair": [[30.5,1.6,-23.2],[27.4,1.6,-23],[26.6,1.6,-22.2],[26.25,1.6,-19.6],[28.5,1.8,-12.2],[36,1.9,-11.6],[42,1.9,-12.6]],
     "stair>deck": [[45.47,1.9,-15.99],[45.74,1.95,-17.14],[46.23,3,-18.99],[46,4.1,-20.9],[44.98,5.25,-22.42],[44.23,5.65,-23.1],[42.39,5.7,-22.64],[41.9,5.7,-19.75],[39.64,5.7,-15.84],[35.4,5.7,-14.3],[31.5,5.7,-15.33]],
     "deck>perspective": [[28.6,5.8,-12.8],[30,9,-6],[45,16,-1]]
-  },
-  "doors": [[26.6, -22.2, 1.6]]
+  }
 }

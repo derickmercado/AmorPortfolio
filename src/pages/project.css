@@ -3,7 +3,7 @@
 .project-hero__media, .project-hero__media picture, .project-hero__img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .project-hero__img { object-fit: cover; animation: hero-drift 26s var(--ease) infinite alternate; }
 @keyframes hero-drift { from { transform: scale(1.03); } to { transform: scale(1.09) translate3d(1.2%, -0.8%, 0); } }
-.project-hero__scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0) 55%), linear-gradient(0deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.12) 45%, rgba(0, 0, 0, 0) 65%); }
+.project-hero__scrim { position: absolute; inset: 0; background: radial-gradient(ellipse 65% 75% at 0% 100%, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0) 100%), linear-gradient(0deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.12) 45%, rgba(0, 0, 0, 0) 65%); }
 .project-hero__text { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(1.75rem, 6vh, 3.5rem); max-width: 60rem; }
 .project-hero__eyebrow { color: #fff; opacity: 0.9; margin-bottom: 0.9rem; }
 .project-hero__tagline { margin: 1rem 0 0; max-width: 48ch; font-size: clamp(0.85rem, 1.4vw, 1rem); letter-spacing: 0.04em; }
@@ -17,16 +17,18 @@
 
 /* In-page index */
 .project-index {
-  position: sticky; top: var(--header-h); z-index: 20; background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+  position: sticky; top: var(--header-h); z-index: 20; background: #fff; border-bottom: 1px solid var(--line);
 }
-.project-index ul { display: flex; gap: 1.6rem; list-style: none; margin: 0 auto; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+.project-index ul { position: relative; display: flex; gap: 1.6rem; list-style: none; margin: 0 auto; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
 .project-index ul::-webkit-scrollbar { display: none; }
 .project-index a {
   display: block; padding: 1rem 0; text-decoration: none; font-size: 0.7rem; text-transform: uppercase;
   letter-spacing: 0.16em; color: var(--ink-soft);
 }
-.project-index a:hover { color: var(--ink); }
+.project-index a { border-bottom: 2px solid transparent; }
+.project-index a:hover, .project-index a[aria-current] { color: var(--ink); }
+.project-index a[aria-current] { border-bottom-color: var(--tan); }
+.project [id] { scroll-margin-top: 2.6rem; }  /* below the section bar as well as the header */
 
 /* Overview */
 .project-overview {
@@ -40,11 +42,17 @@
 .project-dims dl > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0; border-bottom: 1px solid var(--line); font-size: 0.875rem; }
 .project-dims dt { color: var(--ink-soft); }
 .project-dims dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.project-dims__note { margin-top: 0.9rem; font-size: 0.78rem; color: var(--ink-soft); }
+
+/* specific enough to win over `.project-dims dl`, whose lists it sits beside */
+.project-dims dl.project-dims__main { grid-template-columns: repeat(2, minmax(0, 14rem)); }
+.project-dims dl.project-dims__main > div { display: block; border: 0; }
+.project-dims dl.project-dims__main dd { font-size: 1.5rem; }
+.text-btn { margin-top: 0.75rem; min-height: 2.75rem; padding: 0; border: 0; background: none; cursor: pointer; font-size: 0.85rem; text-decoration: underline; text-decoration-color: var(--tan); text-underline-offset: 0.4em; }
 
 /* Parts (Visitor's Center / Public Bathroom) */
 .project-part { margin-top: clamp(4rem, 8vw, 7rem); padding-top: clamp(3rem, 6vw, 5rem); background: linear-gradient(var(--tan-wash), var(--tan-wash)) top / 100% clamp(10rem, 18vw, 14rem) no-repeat; }
 .project-part__title { margin-top: 0.75rem; }
+.project-part__more { margin-top: 2.5rem; }
 
 /* Sections */
 .project-section { padding-top: clamp(3rem, 6vw, 5.5rem); }
@@ -94,16 +102,19 @@
   .project-pager { grid-template-columns: 1fr; }
   .project-pager__link--next { justify-content: space-between; }
 }
-.project-dims__page { margin-left: 0.5rem; font-size: 0.72rem; color: var(--tan-text); }
 
 /* Render / 3D switch and hero actions */
-.project-hero__switch { position: absolute; z-index: 3; top: calc(var(--header-h) + 1rem); left: var(--gutter); color: var(--ink); }
 .project-hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-top: 1.75rem; }
 .project-hero__actions .project-hero__cue { margin-top: 0; }
 .project-hero__actions .btn svg { width: 1.1rem; height: 1.1rem; }
 .project-hero__note { margin: 1rem 0 0; font-size: 0.85rem; max-width: 46ch; }
 .project-hero--3d { background: #dbe6ee; }
-.viewer-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-soft); font-size: 0.75rem; letter-spacing: var(--track-mid); text-transform: uppercase; }
+/* the render, held until the 3D model is ready */
+.model-loading { position: absolute; inset: 0; z-index: 20; background: #1d1d1d; transition: opacity 0.6s, visibility 0s 0.6s; }
+.model-loading.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+.model-loading img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.72); }
+.model-loading__bar { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(1.75rem, 6vh, 3.5rem); max-width: 22rem; color: #fff; font-size: 0.75rem; letter-spacing: var(--track-mid); text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.model-loading__bar i { display: block; height: 2px; margin-top: 0.8rem; background: #fff; transform-origin: left; transition: transform 0.2s; }
 
 /* hero switch (Render / 3D) */
 .hero-switch {
@@ -112,7 +123,7 @@
 }
 .hero-switch button {
   display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.25rem; padding: 0 0.9rem; border: 0; border-radius: 0.4rem;
-  background: none; cursor: pointer; color: var(--ink); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+  background: none; cursor: pointer; color: var(--ink); white-space: nowrap; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
 }
 .hero-switch button svg { width: 1rem; height: 1rem; }
 .hero-switch button[aria-pressed='true'] { background: var(--ink); color: #fff; }
@@ -131,3 +142,6 @@
 @media (max-width: 760px) { .project-steps { grid-template-columns: 1fr; } }
 .figure__legend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem 1.5rem; margin: 0.9rem 0 0; padding-left: 1.2rem; color: var(--ink); }
 @media (max-width: 760px) { .figure__legend { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* phones: keep the house, not the cars and sky, in the tall crop */
+@media (max-aspect-ratio: 3 / 4) { .project-hero--two-storey-residence .project-hero__img, .project-hero--two-storey-residence .model-loading img { object-position: 62% 50%; } }

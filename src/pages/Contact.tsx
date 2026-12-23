@@ -1,11 +1,8 @@
-import { useEffect } from 'react';
 import { contact, profile } from '../content/profile';
 import { Download, Mail } from '../components/Icons';
 import './pages.css';
 
 export default function Contact() {
-  useEffect(() => { document.title = `Contact: ${profile.name}`; }, []);
-
   return (
     <div className="container page contact">
       <header className="page__head">

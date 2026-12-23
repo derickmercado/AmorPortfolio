@@ -1,46 +1,21 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { profile } from '../content/profile';
 import { projects } from '../content/projects';
 import { Picture } from '../components/Picture';
 import { ArrowLeft, ArrowRight } from '../components/Icons';
-import { hasWebGL } from '../viewer/support';
 import './home.css';
 
-const HomeScene = lazy(() => import('../viewer/home/HomeScene'));
-
-class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? null : this.props.children; }
-}
-
-/** Data-saver browsers keep the lighter image version. */
-const wants3D = () => {
-  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  return hasWebGL() && !conn?.saveData;
-};
-
-/**
- * Home: a 3D scene of simplified massing models, the camera travelling between
- * the four projects. Her renders show first and remain the fallback without WebGL.
- */
+/** Home: the four projects as full-screen renders, moved through with the arrows, keys or a swipe. */
 export function Home() {
   const [index, setIndex] = useState(0);
-  const [use3D] = useState(wants3D);
-  const [ready, setReady] = useState(false);
-  const [realModels, setRealModels] = useState<string[]>([]);
   const count = projects.length;
   const project = projects[index];
   const go = useCallback((step: number) => setIndex((i) => (i + step + count) % count), [count]);
   const swipe = useRef<{ x: number; y: number } | null>(null);
-  // Only fetch a render once its slide has been shown (or the 3D scene failed to load).
+  // Only fetch a render once its slide has been shown.
   const [seen, setSeen] = useState<Set<number>>(() => new Set([0]));
   useEffect(() => { setSeen((s) => (s.has(index) ? s : new Set(s).add(index))); }, [index]);
-
-  useEffect(() => {
-    document.title = `${profile.name}: Architecture Portfolio`;
-  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -54,7 +29,7 @@ export function Home() {
 
   return (
     <section
-      className={`home${ready ? ' home--3d' : ''}`}
+      className="home"
       aria-roledescription="carousel"
       aria-label="Projects"
       onPointerDown={(e) => { if (e.pointerType === 'touch') swipe.current = { x: e.clientX, y: e.clientY }; }}
@@ -72,15 +47,6 @@ export function Home() {
             {seen.has(i) && <Picture image={p.hero} sizes="100vw" className="home__img" eager={i === 0} />}
           </div>
         ))}
-        {use3D && (
-          <SceneBoundary>
-            <Suspense fallback={null}>
-              <div className="home__scene">
-                <HomeScene index={index} onReady={() => setReady(true)} onGlb={(slug) => setRealModels((m) => [...m, slug])} />
-              </div>
-            </Suspense>
-          </SceneBoundary>
-        )}
         <div className="home__scrim" />
       </div>
 
@@ -98,15 +64,6 @@ export function Home() {
             </span>
             <h2 className="heading-md home__title">{project.title}</h2>
             <p className="home__tagline">{project.tagline}</p>
-            {ready && (
-              <p className="home__model-note">
-                {!realModels.includes(project.slug) && <span className="home__chip">Simplified massing model</span>}
-                <span className="home__render">
-                  <Picture image={project.hero} sizes="5rem" className="home__thumb" decorative />
-                  Original render
-                </span>
-              </p>
-            )}
           </div>
 
           <div className="home__controls">

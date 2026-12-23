@@ -32,7 +32,7 @@ function img(
 const layered = (page: number, box: [number, number, number, number], width: number, hideImages: number[] = []): ImageSource =>
   ({ page, crop: box, width, hideImages, hideText: [[0, 0, 1, 1]], trim: true });
 
-/** Rio Verde massing steps (PDF p.10), shown as text on the page and in the 3D panel. */
+/** Rio Verde massing steps (PDF p.10), shown as text on the page. */
 const RIO_STEPS = [
   { label: 'Block', text: 'Start with a basic geometric shape, such as a simple oblong or plain block. This is your starting mass or "shell."' },
   { label: 'Curves', text: 'Begin subtracting from the base form to soften the edges and to create an elliptical or circular form. This process introduces fluidity and curvature, breaking the rigid lines of the original base.' },
@@ -243,24 +243,24 @@ const rioVerde: Project = {
       ),
     },
   ],
+  parts: [
+    {
+      part: 'Visitor’s Center',
+      text: 'The Visitor’s Center is imagined as more than a place to receive guests—it is the first chapter of their journey. Two circular volumes come together to create a flowing sequence, beginning with the reception and information area before leading visitors toward the exhibition and community spaces.',
+      images: ['massing-render', 'plan-ground', 'int-reception', 'deck-tree'],
+    },
+    {
+      part: 'Public Bathroom',
+      text: 'Strategically locating the stalls ensures that visitors, especially those spending extended time in the park, have easy access to necessary amenities.',
+      images: ['bath-exterior', 'bath-plan', 'bath-int-1', 'bath-int-4'],
+    },
+  ],
   dimensions: [
     { label: 'Site area', value: '9945 SQM', page: 6 },
     { label: 'Site width', value: '45 m', page: 9 },
     { label: 'Site length', value: '221 m', page: 9 },
     { label: 'Drawing scale', value: '1:100', page: 11 },
   ],
-  model: {
-    glb: '/models/rio-verde-center.glb',
-    hasModel: false,
-    fallbackLabel: 'Simplified massing model',
-    massingBasis: 'Footprint traced from the page 11 floor plan (two circular volumes and the reception lobe) and the page 10 massing steps. No plan diameters or heights are legible in the PDF, so proportions are estimated and no dimensions are shown on the model.',
-  },
-  feature: {
-    type: 'massing-steps',
-    sourcePage: 10,
-    steps: RIO_STEPS,
-  },
-  tools: ['views', 'drawings', 'info'],
 };
 
 /* ------------------------------------------------------------------ */
@@ -314,6 +314,7 @@ const house: Project = {
       ],
     },
   ],
+  mainDimensions: [{ label: 'Lot', value: '20 × 15 m' }, { label: 'Building', value: '11.5 × 8.5 m' }],
   dimensions: [
     { label: 'Lot width', value: '20000', page: 24 },
     { label: 'Lot depth', value: '15000', page: 24 },
@@ -330,22 +331,6 @@ const house: Project = {
     { label: 'Top of the beam', value: '± 6500', page: 25 },
     { label: 'Roof apex', value: '± 8300', page: 25 },
   ],
-  model: {
-    glb: '/models/two-storey-residence.glb',
-    hasModel: false,
-    fallbackLabel: 'Simplified massing model',
-    massingBasis: 'Walls and slabs traced from the page 24 plans (grid 11500 × 8500, carport, porch, balconies), floor and roof levels from the page 25 sections, hip roof to the apex at +8300. Interior partitions from the plans so the section cut has something to reveal. No furniture or window detail.',
-  },
-  feature: {
-    type: 'section-and-finishes',
-    finishes: [
-      { id: 'original', label: 'As rendered (cream render, red roof, timber soffit, stone pier)', original: true },
-      { id: 'study-white', label: 'Material study: white render, charcoal roof', original: false },
-      { id: 'study-timber', label: 'Material study: timber cladding, dark roof', original: false },
-      { id: 'study-concrete', label: 'Material study: board-formed concrete', original: false },
-    ],
-  },
-  tools: ['views', 'section', 'materials', 'drawings', 'info'],
 };
 
 /* ------------------------------------------------------------------ */
@@ -392,17 +377,6 @@ const coffee: Project = {
     },
   ],
   dimensions: [],
-  model: {
-    glb: '/models/modular-coffee-shop.glb',
-    hasModel: false,
-    fallbackLabel: 'Simplified massing model',
-    massingBasis: 'Proportions read from the page 29 plan and axonometric only; the PDF gives no dimensions or scale. Split into the parts visible in the axonometric (service module, roof slab, canopy, sign tower, base deck) for the separate-and-reassemble feature.',
-  },
-  feature: {
-    type: 'modules',
-    note: 'The PDF does not define individual modules. The split follows the parts visible in the page 29 axonometric and is labelled as an interpretation (R37).',
-  },
-  tools: ['views', 'drawings', 'info'],
 };
 
 /* ------------------------------------------------------------------ */
@@ -480,17 +454,6 @@ const bgc: Project = {
     },
   ],
   dimensions: [],
-  model: {
-    glb: '/models/bgc-pulse-station.glb',
-    hasModel: false,
-    fallbackLabel: 'Simplified massing model',
-    massingBasis: 'Two-level box (concourse, platform) with a wave roof, following the page 33 plans and page 34 sections; proportions estimated, as the PDF has no dimensions or scale. Straight viaduct and track along the long axis for the track camera.',
-  },
-  feature: {
-    type: 'track-camera',
-    note: 'Camera travels along the track axis shown on the page 33 platform plan. Track length is not given in the PDF, so no distance is displayed.',
-  },
-  tools: ['views', 'drawings', 'info'],
 };
 
 export const projects: Project[] = [rioVerde, house, coffee, bgc];

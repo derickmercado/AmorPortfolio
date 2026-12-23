@@ -3,7 +3,7 @@ import { Html } from '@react-three/drei';
 import { ExtrudeGeometry, Shape, type BufferGeometry, type Mesh } from 'three';
 import gsap from 'gsap';
 import type { ModelProps, Vec3 } from '../types';
-import { seeded, Shrub, Tree, type Quality } from '../shared';
+import { Ground, seeded, Shrubs, Trees, type Quality } from '../shared';
 import { useClay } from '../clay';
 
 /**
@@ -13,7 +13,7 @@ import { useClay } from '../clay';
  * seating to one side and the sign on the roof. Metres, origin at the deck corner.
  *
  * `parts` is the split used later for the separate-and-reassemble feature; it
- * follows the axonometric and is an interpretation, not her module definition.
+ * follows the axonometric and is an interpretation, not the module definition.
  */
 
 export interface Part { id: string; label: string; box: [number, number, number, number, number, number]; mat: string; lift: Vec3; shape?: 'rounded' | 'wave' }
@@ -68,7 +68,7 @@ function partGeometry(p: Part): BufferGeometry | null {
   return null;
 }
 
-export function CoffeeMassing({ clippingPlanes, feature = 0 }: ModelProps) {
+export function CoffeeMassing({ clippingPlanes, apart, onMove }: ModelProps) {
   const mats = useClay(clippingPlanes);
   const meshes = useRef<(Mesh | null)[]>([]);
   const first = useRef(true);
@@ -78,7 +78,7 @@ export function CoffeeMassing({ clippingPlanes, feature = 0 }: ModelProps) {
   // Separate: each part moves out along its own direction; reassemble: back to place.
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const out = feature > 0.5;
+    const out = apart > 0.5;
     if (!out) setLabels(false);
     PARTS.forEach((p, i) => {
       const m = meshes.current[i];
@@ -87,11 +87,13 @@ export function CoffeeMassing({ clippingPlanes, feature = 0 }: ModelProps) {
       const to = { x: (x0 + x1) / 2 + (out ? p.lift[0] : 0), y: (y0 + y1) / 2 + (out ? p.lift[1] : 0), z: (z0 + z1) / 2 + (out ? p.lift[2] : 0) };
       gsap.killTweensOf(m.position);
       if (first.current || reduced) m.position.set(to.x, to.y, to.z);
-      else gsap.to(m.position, { ...to, duration: 1.1, delay: (out ? i : PARTS.length - i) * 0.08, ease: 'power3.inOut' });
+      else gsap.to(m.position, { ...to, duration: 1.1, delay: (out ? i : PARTS.length - i) * 0.08, ease: 'power3.inOut', onUpdate: onMove });
     });
-    if (out) window.setTimeout(() => setLabels(true), first.current || reduced ? 0 : 1300);
+    onMove();
+    const named = out ? window.setTimeout(() => setLabels(true), first.current || reduced ? 0 : 1300) : 0;
     first.current = false;
-  }, [feature]);
+    return () => window.clearTimeout(named);
+  }, [apart, onMove]);
 
   return (
     <group name="massing">
@@ -123,6 +125,9 @@ export function CoffeeMassing({ clippingPlanes, feature = 0 }: ModelProps) {
   );
 }
 
+/** Points of the kiosk that trees must not hide. */
+const KIOSK: Vec3[] = [[1, 1, 1], [1, 1, 7], [9, 1, 1], [9, 1, 7], [2, 4.5, 2], [6, 3.4, 6], [8.6, 2.7, 5.6]];
+
 export function CoffeeSite({ quality }: { quality: Quality }) {
   const mats = useClay([]);
   const trees = useMemo(() => {
@@ -130,18 +135,18 @@ export function CoffeeSite({ quality }: { quality: Quality }) {
     const out: Array<[number, number, number]> = [];
     while (out.length < (quality === 'high' ? 26 : 14)) {
       const x = -24 + rnd() * 58, z = -22 + rnd() * 50;
-      if (x > -4 && x < 14 && z > -4 && z < 13) continue;
+      if (x > -4 && x < 14 && z > -4 && z < 13.5) continue;
       out.push([x, z, 1.1 + rnd() * 0.6]);
     }
     return out;
   }, [quality]);
   return (
     <group name="site">
-      <mesh rotation-x={-Math.PI / 2} position={[5, 0, 4]} material={mats.grass} receiveShadow><planeGeometry args={[400, 400]} /></mesh>
+      <Ground x={5} z={4} color="#a9b48f" />
       {/* park path beside the kiosk */}
-      <mesh rotation-x={-Math.PI / 2} position={[5, 0.01, 11]} material={mats.paving} receiveShadow><planeGeometry args={[80, 3.2]} /></mesh>
-      {trees.map(([x, z, s], i) => <Tree key={i} position={[x, 0, z]} scale={s} variant={i} />)}
-      {[[0.6, 6.8], [9.0, 0.8], [0.5, 0.7]].map(([x, z], i) => <Shrub key={i} position={[x, 0, z]} r={0.45} variant={i} />)}
+      <mesh rotation-x={-Math.PI / 2} position={[5, 0.01, 11]} material={mats.paving} receiveShadow><planeGeometry args={[3000, 3.2]} /></mesh>
+      <Trees at={trees} clear={KIOSK} />
+      <Shrubs at={[[0.6, 6.8, 0.45], [9.0, 0.8, 0.45], [0.5, 0.7, 0.45]]} />
     </group>
   );
 }

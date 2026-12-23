@@ -1,10 +1,7 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { profile } from '../content/profile';
 import './pages.css';
 
 export default function NotFound() {
-  useEffect(() => { document.title = `Page not found: ${profile.name}`; }, []);
   return (
     <div className="container page">
       <header className="page__head">

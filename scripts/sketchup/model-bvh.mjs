@@ -8,7 +8,8 @@ import { MeshoptDecoder } from 'meshoptimizer';
 import { BufferAttribute, BufferGeometry, Matrix4, Quaternion, Vector3 } from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 
-export async function loadModelBVH(GLB = 'public/models/rio-verde-center.glb') {
+/** `only(nodeName)` limits the tree to some parts of the model. */
+export async function loadModelBVH(GLB = 'public/models/rio-verde-center.glb', only = () => true) {
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
     .registerDependencies({ 'draco3d.decoder': await draco3d.createDecoderModule(), 'meshopt.decoder': MeshoptDecoder });
   const doc = await io.read(GLB);
@@ -17,7 +18,7 @@ export async function loadModelBVH(GLB = 'public/models/rio-verde-center.glb') {
   const m = new Matrix4(), mi = new Matrix4(), v = new Vector3(), q = new Quaternion(), s = new Vector3();
   for (const node of doc.getRoot().listNodes()) {
     const mesh = node.getMesh();
-    if (!mesh) continue;
+    if (!mesh || !only(node.getName())) continue;
     const world = new Matrix4().fromArray(node.getWorldMatrix());
     const inst = node.getExtension('EXT_mesh_gpu_instancing');
     const mats = [];
@@ -54,5 +55,5 @@ export async function loadModelBVH(GLB = 'public/models/rio-verde-center.glb') {
   const geo = new BufferGeometry();
   geo.setAttribute('position', new BufferAttribute(all, 3));
   const bvh = new MeshBVH(geo, { maxDepth: 64 });
-  return { bvh, matNames, matOf, triangles: total / 9 };
+  return { bvh, matNames, matOf, triangles: total / 9, positions: all };
 }

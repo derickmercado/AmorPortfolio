@@ -8,15 +8,9 @@ import { coffeeViewer } from './coffee/config';
 import { bgcViewer } from './bgc/config';
 
 /** Lazy-loaded entry: everything that pulls in three.js lives behind this import. */
-const configs: Record<string, ViewerConfig> = {
-  [houseViewer.slug]: houseViewer,
-  [rioViewer.slug]: rioViewer,
-  [coffeeViewer.slug]: coffeeViewer,
-  [bgcViewer.slug]: bgcViewer,
-};
+const configs: Record<string, ViewerConfig> = Object.fromEntries([houseViewer, rioViewer, coffeeViewer, bgcViewer].map((c) => [c.slug, c]));
 
-export default function ViewerEntry({ project, glb, extraControls }: { project: Project; glb: boolean; extraControls?: ReactNode }) {
+export default function ViewerEntry({ project, heroSwitch, onExit }: { project: Project; heroSwitch?: ReactNode; onExit: () => void }) {
   const config = configs[project.slug];
-  if (!config) return null;
-  return <Viewer project={project} config={config} glb={glb} extraControls={extraControls} />;
+  return config ? <Viewer project={project} config={config} heroSwitch={heroSwitch} onExit={onExit} /> : null;
 }
